@@ -30,6 +30,13 @@ x-backend-environment: &backend-environment
   ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
   ENTRA_AUDIENCE: ${ENTRA_AUDIENCE:-}
   CORS_ORIGINS: ${CORS_ORIGINS:-}
+  # Canonical browser URL placed into generated share links (<PUBLIC_APP_URL>/share/<token>).
+  # Required and must be a public https:// URL when ENVIRONMENT=production.
+  PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
+  # Optional public API origin when the API is hosted on a separate origin from the frontend.
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+  # Optional internal API URL (for example http://backend:8000). Never used in share links.
+  INTERNAL_API_URL: ${INTERNAL_API_URL:-}
   # Built from the POSTGRES_* values. The password is placed in a URL, so keep it to letters and
   # digits (for example the output of `openssl rand -hex 24`).
   DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-cipherforge}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-cipherforge}"

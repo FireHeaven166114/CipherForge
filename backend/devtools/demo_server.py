@@ -110,6 +110,9 @@ def demo_settings(path: Path, *, master_key: str | None = None) -> Settings:
         share_download_rate_limit_per_minute=DEMO_RATE_LIMIT_PER_MINUTE,
         cipherforge_master_key=SecretStr(master_key) if master_key else None,
         encrypted_file_storage_path=demo_storage_dir(path),
+        public_app_url=os.environ.get("PUBLIC_APP_URL") or None,
+        public_api_url=os.environ.get("PUBLIC_API_URL") or None,
+        internal_api_url=os.environ.get("INTERNAL_API_URL") or None,
     )
 
 

@@ -88,6 +88,7 @@ def test_interactive_docs_are_disabled_in_production(
         entra_tenant_id=GUID_A,
         entra_client_id=GUID_B,
         database_url="postgresql+psycopg://user:pw@localhost:5432/db",
+        public_app_url="https://cipherforge.example.com",
     )
     with TestClient(create_app(settings)) as client:
         assert client.get("/docs").status_code == 404

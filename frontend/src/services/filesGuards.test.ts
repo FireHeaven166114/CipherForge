@@ -41,9 +41,20 @@ describe("isFileFeatureStatus", () => {
     const valid = makeFileStatus();
     expect(isFileFeatureStatus(valid)).toBe(true);
     expect(isFileFeatureStatus(makeFileStatus({ configured: false }))).toBe(true);
+    expect(
+      isFileFeatureStatus(
+        makeFileStatus({
+          public_app_url: null,
+          share_url_scope: null,
+          share_url_host: null,
+          share_creation_blocked_reason: "PUBLIC_APP_URL must be configured.",
+        }),
+      ),
+    ).toBe(true);
     expectEveryKeyRequired(isFileFeatureStatus, valid);
     expect(isFileFeatureStatus({ ...valid, configured: "yes" })).toBe(false);
     expect(isFileFeatureStatus({ ...valid, max_file_size_bytes: -1 })).toBe(false);
+    expect(isFileFeatureStatus({ ...valid, share_url_scope: "internet" })).toBe(false);
     for (const value of NOT_OBJECTS) expect(isFileFeatureStatus(value)).toBe(false);
   });
 });
@@ -97,12 +108,14 @@ describe("isStoredFile, isStoredFileDetail and isFileList", () => {
 });
 
 describe("isShareCreated", () => {
-  it("needs the share, the one-time token and the path", () => {
+  it("needs the share, the one-time token, the path, canonical url, reachability, and host", () => {
     const valid = makeShareCreated();
     expect(isShareCreated(valid)).toBe(true);
     expectEveryKeyRequired(isShareCreated, valid);
     expect(isShareCreated({ ...valid, token: 12 })).toBe(false);
     expect(isShareCreated({ ...valid, share: {} })).toBe(false);
+    expect(isShareCreated({ ...valid, reachability: "world" })).toBe(false);
+    expect(isShareCreated({ ...valid, url: 42 })).toBe(false);
   });
 });
 

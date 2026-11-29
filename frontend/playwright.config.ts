@@ -58,6 +58,7 @@ export default defineConfig({
         PYTHONUNBUFFERED: "1",
         CIPHERFORGE_DEMO_DB: resolve(backendDir, ".demo", "e2e.db"),
         CIPHERFORGE_DEMO_RESET: "1",
+        PUBLIC_APP_URL: `http://127.0.0.1:${WEB_PORT}`,
       },
       reuseExistingServer: false,
       timeout: 180_000,

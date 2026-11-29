@@ -6,6 +6,9 @@ export type ShareStatus = (typeof SHARE_STATUSES)[number];
 export const FILE_STATES = ["active", "corrupt"] as const;
 export type FileState = (typeof FILE_STATES)[number];
 
+export const SHARE_URL_SCOPES = ["local", "lan", "public_https"] as const;
+export type ShareUrlScope = (typeof SHARE_URL_SCOPES)[number];
+
 export interface FileFeatureStatus {
   configured: boolean;
   max_file_size_bytes: number;
@@ -14,6 +17,10 @@ export interface FileFeatureStatus {
   max_share_downloads: number;
   min_password_length: number;
   max_password_length: number;
+  public_app_url: string | null;
+  share_url_scope: ShareUrlScope | null;
+  share_url_host: string | null;
+  share_creation_blocked_reason: string | null;
 }
 
 export interface Share {
@@ -62,6 +69,12 @@ export interface ShareCreated {
   token: string;
   /** The page a recipient opens, for example `/share/<token>`. */
   path: string;
+  /** Canonical recipient-facing URL built from validated PUBLIC_APP_URL. */
+  url: string;
+  /** Reachability classification of `url`: local, lan, or public_https. */
+  reachability: ShareUrlScope;
+  /** Target host (and non-default port, if any) of `url`. */
+  host: string;
 }
 
 export interface ActivityItem {

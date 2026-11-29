@@ -130,7 +130,7 @@ def create_app(
             allow_credentials=False,
         )
     app.add_middleware(RequestLoggingMiddleware)
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, is_production=settings.is_production)
     app.add_middleware(CorrelationIdMiddleware)
 
     app.include_router(health_router)

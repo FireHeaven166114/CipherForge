@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { shortId } from "../../features/files/labels";
-import { buildShareLink } from "../../features/files/link";
+import { resolveShareLink } from "../../features/files/link";
 import { useFileAction } from "../../hooks/useFileAction";
 import { useLiveResource } from "../../hooks/useLiveResource";
 import { getFileActivity, getStoredFile, revokeShare } from "../../services/filesService";
-import type { FileFeatureStatus, Share, ShareCreated, StoredFile } from "../../types/files";
+import type { FileFeatureStatus, Share, ShareCreated, ShareUrlScope, StoredFile } from "../../types/files";
 import ErrorNotice from "../ErrorNotice";
 import Panel from "../hud/Panel";
 import LoadingNote from "../LoadingNote";
@@ -31,12 +31,15 @@ interface FileDetailPanelProps {
 /** The link just made. It lives here, in memory, until it is hidden or the file is closed. */
 interface IssuedLink {
   link: string;
+  reachability: ShareUrlScope;
+  host: string;
   share: Share;
 }
 
 function blockedReason(file: StoredFile, status: FileFeatureStatus): string | null {
   if (file.status === "corrupt") return "This file failed its integrity check, so it cannot be shared.";
   if (!status.configured) return "Sharing is switched off until the server has a master key.";
+  if (status.share_creation_blocked_reason !== null) return status.share_creation_blocked_reason;
   return null;
 }
 
@@ -85,7 +88,13 @@ export default function FileDetailPanel({
   }
 
   function handleCreated(created: ShareCreated) {
-    setIssued({ link: buildShareLink(created.path), share: created.share });
+    const resolved = resolveShareLink(created);
+    setIssued({
+      link: resolved.url,
+      reachability: resolved.reachability,
+      host: resolved.host,
+      share: created.share,
+    });
     setNotice(null);
     refreshAll();
   }
@@ -185,7 +194,14 @@ export default function FileDetailPanel({
       <Panel title="Create a share link" code="NEW">
         <div ref={createArea} tabIndex={-1} className="space-y-4 focus:outline-none">
           {issued === null ? null : (
-            <ShareLinkPanel key={issued.share.id} link={issued.link} share={issued.share} onDismiss={hideLink} />
+            <ShareLinkPanel
+              key={issued.share.id}
+              link={issued.link}
+              reachability={issued.reachability}
+              host={issued.host}
+              share={issued.share}
+              onDismiss={hideLink}
+            />
           )}
           <CreateShareForm
             fileId={file.id}

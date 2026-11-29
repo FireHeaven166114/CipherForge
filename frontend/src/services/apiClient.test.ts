@@ -6,6 +6,7 @@ import {
   downloadFile,
   request,
   requestNoContent,
+  resolveApiUrl,
   setTokenProvider,
   toApiError,
   uploadFile,
@@ -384,5 +385,46 @@ describe("downloadFile", () => {
     await expect(failureOf(downloadFile("/api/v1/shares/abc/download"))).resolves.toMatchObject({
       code: "invalid_response",
     });
+  });
+});
+
+describe("resolveApiUrl", () => {
+  it("keeps relative paths untouched when VITE_PUBLIC_API_URL is unset or blank", () => {
+    expect(resolveApiUrl("/api/v1/files", undefined, true)).toBe("/api/v1/files");
+    expect(resolveApiUrl("/api/v1/files", "   ", true)).toBe("/api/v1/files");
+  });
+
+  it("joins a valid public https API URL without duplicate slashes", () => {
+    expect(resolveApiUrl("/api/v1/files", "https://api.cipherforge.example.com/", true)).toBe(
+      "https://api.cipherforge.example.com/api/v1/files",
+    );
+    expect(resolveApiUrl("api/v1/files", "https://api.cipherforge.example.com", true)).toBe(
+      "https://api.cipherforge.example.com/api/v1/files",
+    );
+  });
+
+  it("allows local and LAN HTTP bases in development builds", () => {
+    expect(resolveApiUrl("/api/v1/files", "http://192.168.1.25:8000/", false)).toBe(
+      "http://192.168.1.25:8000/api/v1/files",
+    );
+  });
+
+  it("rejects localhost, HTTP, private IPs, wildcard bind addresses, credentials, and query strings in production", () => {
+    for (const bad of [
+      "http://localhost:8000",
+      "http://127.0.0.1:8000",
+      "https://localhost",
+      "http://api.cipherforge.example.com",
+      "https://192.168.1.25",
+      "https://10.0.0.5",
+      "https://0.0.0.0:8000",
+      "https://user:pass@api.cipherforge.example.com",
+      "https://api.cipherforge.example.com?x=1",
+      "https://api.cipherforge.example.com#frag",
+      "ftp://api.cipherforge.example.com",
+      "not-a-url",
+    ]) {
+      expect(() => resolveApiUrl("/api/v1/files", bad, true), bad).toThrow(ApiError);
+    }
   });
 });

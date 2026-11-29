@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  DEFAULT_PUBLIC_APP_URL,
   FILE_ID,
   SHARE_ID,
   SHARE_TOKEN,
@@ -25,7 +26,7 @@ const SHARE_TABLE = "Share links for this file, newest first";
 const NO_LINKS = "No links have been made for this file yet. Create the first one below.";
 const SHORT_SHARE = SHARE_ID.slice(0, 8);
 const REVOKED_NOTICE = `Link ${SHORT_SHARE} was revoked. It no longer works.`;
-const LINK = `${window.location.origin}/share/${SHARE_TOKEN}`;
+const LINK = `${DEFAULT_PUBLIC_APP_URL}/share/${SHARE_TOKEN}`;
 
 afterEach(() => {
   expect(takeStrayRequests()).toEqual([]);
@@ -73,6 +74,50 @@ describe("FileDetailPanel new links", () => {
     expect(within(table).getByRole("button", { name: "Revoke link 00000001" })).toBeEnabled();
     expect(screen.queryByText(NO_LINKS)).not.toBeInTheDocument();
     expect(await screen.findByText("Link created")).toBeInTheDocument();
+  });
+
+  it("displays the canonical public HTTPS URL from the backend even when opened on localhost", async () => {
+    const publicBase = "https://cipherforge.example.com";
+    serveVault({
+      status: makeFileStatus({
+        public_app_url: publicBase,
+        share_url_scope: "public_https",
+        share_url_host: "cipherforge.example.com",
+      }),
+    });
+    const user = userEvent.setup();
+    renderPanel({
+      status: makeFileStatus({
+        public_app_url: publicBase,
+        share_url_scope: "public_https",
+        share_url_host: "cipherforge.example.com",
+      }),
+    });
+    expect(await screen.findByText(NO_LINKS)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Create link" }));
+
+    const panel = await screen.findByRole("region", { name: "Your new share link" });
+    expect(within(panel).getByLabelText("Share link")).toHaveValue(`${publicBase}/share/${SHARE_TOKEN}`);
+    expect(within(panel).getByText("Public HTTPS link")).toBeInTheDocument();
+    expect(within(panel).getByText("cipherforge.example.com")).toBeInTheDocument();
+  });
+
+  it("blocks link creation with a clear error when PUBLIC_APP_URL is misconfigured", async () => {
+    serveVault();
+    renderPanel({
+      status: makeFileStatus({
+        public_app_url: null,
+        share_url_scope: null,
+        share_url_host: null,
+        share_creation_blocked_reason: "PUBLIC_APP_URL must be configured as a public https:// URL in production.",
+      }),
+    });
+    expect(await screen.findByText(NO_LINKS)).toBeInTheDocument();
+    expect(
+      screen.getByText("PUBLIC_APP_URL must be configured as a public https:// URL in production."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create link" })).toBeDisabled();
   });
 
   it("forgets the link once it is hidden, and puts focus back on the form's area", async () => {

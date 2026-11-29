@@ -524,8 +524,25 @@ you can see, stop or delete your own sessions. Live capture needs Npcap or libpc
 
 On **Files**, upload a file, then create a share link for it. Choose when the link expires, how many
 times it can be downloaded and whether it needs a password, and copy the link: it is shown **once**,
-and CipherForge keeps only a fingerprint of it. Revoke a link at any time. Only the owner of a file
-can see it or its links. See [docs/file-sharing.md](docs/file-sharing.md).
+and CipherForge keeps only a fingerprint of it (never an encryption key or password). Revoke a link at
+any time. Only the owner of a file can see it or its links.
+
+**Share-link reachability (local, LAN, and public HTTPS).** Share links are generated on the backend
+from `PUBLIC_APP_URL` (never from browser origin or incoming `Host` headers) and labelled with their
+reachability:
+
+- **Local-only link** (`http://127.0.0.1:5173/share/<token>` by default in development): works only on
+  this machine because loopback addresses always point back to the recipient's own device.
+- **Local-network link** (`PUBLIC_APP_URL=http://<LAN-IP>:5173` with `VITE_DEV_HOST=0.0.0.0`): works
+  for phones or laptops on the same trusted Wi-Fi/LAN. (`0.0.0.0` is a bind address only and is
+  rejected in `PUBLIC_APP_URL`.)
+- **Public HTTPS link** (`PUBLIC_APP_URL=https://files.example.com` behind a TLS reverse proxy):
+  required in `ENVIRONMENT=production` (the API fails closed rather than minting an unreachable link).
+  Reverse-proxy templates live in `infra/proxy/Caddyfile` and `infra/proxy/nginx-tls.conf`.
+
+See [docs/file-sharing.md](docs/file-sharing.md#share-link-urls-and-reachability),
+[docs/setup.md](docs/setup.md#share-link-modes-local-lan-public-https-and-temporary-tunnels), and
+[docs/deployment.md](docs/deployment.md#public-https-deployment-for-share-links).
 
 ![The Files screen in demo mode: the upload panel, a notice that a file was encrypted and stored, and a table of three encrypted files that are ready to share](docs/screenshots/files.png)
 
@@ -680,7 +697,7 @@ cipherforge/
 |   |   |-- models/           The database tables
 |   |   |-- schemas/          The exact shape of every request and reply
 |   |   |-- database/         The connection to the database
-|   |   |-- core/             Settings, logging, error format, request helpers, time (timeutil.py)
+|   |   |-- core/             Settings, public URL validation (`public_urls.py`), logging, error format, time (`timeutil.py`)
 |   |   `-- workers/          Planned: nothing in it yet
 |   |-- alembic/              Database set-up scripts, called "migrations"
 |   |-- devtools/             Demo mode: demo server, made-up data, pretend providers, pretend network
@@ -708,7 +725,8 @@ cipherforge/
 |   |-- images/               The two diagrams in this guide
 |   `-- screenshots/          The pictures in this guide
 |
-|-- infra/                    Planned: Azure set-up (a note only)
+|-- infra/                    Production TLS reverse-proxy templates (`infra/proxy/Caddyfile`, `nginx-tls.conf`);
+|                             Azure IaC is planned (a note in `infra/README.md`)
 `-- sensor/                   Planned: a separate network sensor on another machine (a note only;
                               network monitoring itself already lives in backend/app/network/)
 ```
@@ -759,7 +777,7 @@ behind it is in [docs/threat-model.md](docs/threat-model.md).
 | **What if someone floods it with requests?** | Each user may start 30 investigations a minute, upload 10 files a minute and create 10 share links a minute. Looking up network addresses is limited to 4 a minute. One computer may make 30 requests a minute to share links and may guess a link's password 5 times in 15 minutes. You can change these numbers. They also protect your providers' free allowances. |
 | **Can the history be altered?** | Every check, every deletion of an indicator, every capture or capture-file analysis and every file or share-link action (upload, share, download, refusal, revoke, delete) is written to the audit log, even refused checks (without the text that was refused). The database refuses to change or delete these rows, and CipherForge has no feature that does. A database administrator could still remove that protection, so for serious use copy the log somewhere the application cannot write. |
 | **Could something be deleted by accident, or by someone who should not?** | Deleting always shows a box that names what will go, with **Cancel** already selected, so pressing Enter does nothing. No address or link can delete anything: only pressing the red button does. The API accepts a deletion only from a `SecurityAnalyst` or an `Admin`, only for the ids it names (there is no "delete everything that matches"), and for at most 100 at a time. Each deletion is recorded in the audit log with who did it. Any analyst may delete any indicator, and there is no undo. |
-| **What if the settings are unsafe?** | In `production` mode the API refuses to start with dev sign-in, SQLite, the example password `CHANGE_ME` or `*` for CORS (the setting that decides which websites may call the API). The message names the setting and never its value. The `/docs` page is switched off too. A master key that is not a valid 32-byte value also stops the API from starting. |
+| **What if the settings are unsafe?** | In `production` mode the API refuses to start with dev sign-in, SQLite, the example password `CHANGE_ME`, a missing/non-HTTPS/non-public `PUBLIC_APP_URL`, or `*` / non-HTTPS values in `CORS_ORIGINS`. Wildcard bind hosts (`0.0.0.0`, `::`) are rejected in `PUBLIC_APP_URL` in every environment. The message names the setting and never its value. The `/docs` page is switched off too. A master key that is not a valid 32-byte value also stops the API from starting. |
 | **Could CipherForge break something on its own?** | No. It reads from four providers and advises. The network monitor only listens: it never sends, blocks or changes traffic, and it never switches your network card into promiscuous mode. CipherForge never isolates or changes anything on your network or computers. The only things it removes are what you tell it to delete from its own database and its own file storage. |
 | **Could the demo touch real data?** | No. Demo mode uses its own database file inside `backend/.demo/` (it refuses any other place), its providers are pretend and make no outside requests, its network interfaces are pretend (nothing is captured from your computer), its shared files are encrypted with a throwaway key, and a banner on every screen says so. |
 | **What does the network monitor collect?** | Only the outline of each packet: addresses, ports, protocol, size, time and TCP flags. It never stores or shows what is *inside* a packet, such as web pages or passwords. A person starts each capture, on one chosen network card, and the data stays in your own database. An uploaded capture file is deleted as soon as it has been analysed. Finished sessions are purged after 72 hours by default (when the API starts or the session list is loaded), and you can delete one earlier. IP addresses can identify people, so use it only on networks you own or may monitor ([Responsible use](docs/security.md#responsible-use), [Data collected and privacy](docs/network-monitoring.md#data-collected-and-privacy)). |

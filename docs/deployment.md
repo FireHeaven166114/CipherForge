@@ -129,6 +129,8 @@ matter when you deploy are listed; the full list, with ranges, is in
 
 | Setting | Default | Why it matters for a deployment |
 | --- | --- | --- |
+| `PUBLIC_APP_URL` | `http://127.0.0.1:5173` in dev (Compose sets `http://localhost:3000`); **required** in `production` | Canonical browser origin for generated share links (`{PUBLIC_APP_URL}/share/{token}`). In `ENVIRONMENT=production`, must be a public `https://` origin (no `http://`, loopback, RFC 1918 private IP, link-local, `.local`, `0.0.0.0`, path, query, fragment, or credentials). |
+| `PUBLIC_API_URL`, `INTERNAL_API_URL` | blank | Optional split-origin public API URL (must be public `https://` in production) and internal service URL (`http://backend:8000`). `INTERNAL_API_URL` is never exposed in share links. |
 | `CIPHERFORGE_MASTER_KEY` | blank (file sharing off) | See [The master key](#the-master-key). |
 | `MAX_ENCRYPTED_FILE_SIZE_MB` | 25 (1 to 100) | The largest upload. A file is encrypted in memory, so keep it modest. The proxy body limit must be at least this. |
 | `NETWORK_MAX_PCAP_SIZE_MB` | 50 (1 to 500) | The largest capture file accepted for analysis. The proxy body limit must be at least this. |
@@ -325,9 +327,13 @@ sessions (see `NETWORK_RETENTION_HOURS`), nothing the application stores is remo
 
 This stack is a development and demonstration setup. Before it faces a network:
 
-1. **Terminate TLS in front of it** (a reverse proxy, Azure Front Door or Application Gateway) and
-   have that layer set `Strict-Transport-Security`. The stack itself speaks plain HTTP, so without
-   TLS the bearer tokens, share links and share passwords cross the network in clear text.
+1. **Terminate TLS in front of it** (for example using `infra/proxy/Caddyfile` or
+   `infra/proxy/nginx-tls.conf`, Azure Front Door, or Application Gateway) and set
+   `PUBLIC_APP_URL=https://<your-domain>`. In `ENVIRONMENT=production` the API enforces a public
+   `https://` `PUBLIC_APP_URL` at startup, adds `Strict-Transport-Security` on HTTPS responses, and
+   fails closed (`503 share_url_misconfigured`) rather than minting an unreachable link. Without TLS,
+   bearer tokens, share links, and share passwords cross the network in clear text. See
+   [Public HTTPS deployment for share links](#public-https-deployment-for-share-links).
 2. **Set `ENVIRONMENT=production` and `AUTH_MODE=entra`**, with a real Entra app registration (below).
    The API refuses to start in production with dev auth, SQLite or the template password. Until
    browser sign-in is built, the dashboard cannot be used against such an API.
@@ -389,6 +395,91 @@ This stack is a development and demonstration setup. Before it faces a network:
     template values and checks a few paths. It does not exercise capture, uploads, share links, TLS,
     log redaction or production authentication (see [Verification status](#verification-status)).
 
+## Public HTTPS deployment for share links
+
+To generate share links that open reliably from any external network (cellular data, remote offices,
+other homes), serve both the dashboard and `/api/` from a single HTTPS domain behind a TLS-terminating
+reverse proxy:
+
+```text
+Recipient browser (https://files.example.com/share/<token>)
+        |  TLS 1.2/1.3 (TCP 443)
+        v
+TLS reverse proxy (Caddy or Nginx)  <-- infra/proxy/Caddyfile or infra/proxy/nginx-tls.conf
+        |  HTTP on loopback (127.0.0.1:3000 -> frontend nginx -> backend:8000)
+        v
+CipherForge stack (PUBLIC_APP_URL=https://files.example.com, ENVIRONMENT=production)
+```
+
+### 1. Reverse-proxy templates
+
+Two production templates live in `infra/proxy/`:
+
+- **`infra/proxy/Caddyfile`** — Automatic Let's Encrypt TLS, HTTP-to-HTTPS redirect, HSTS, security
+  headers, `/share/<token>` and `/api/v1/shares/<token>` token-stripped access logging, and
+  unbuffered streaming to `127.0.0.1:3000` (the Docker `frontend` nginx container). Set
+  `CIPHERFORGE_DOMAIN=files.example.com` before starting Caddy.
+- **`infra/proxy/nginx-tls.conf`** — Explicit TLS 1.2/1.3 certificate paths, HTTP-to-HTTPS redirect,
+  HSTS, `client_max_body_size 500m` with `proxy_request_buffering off` on the upload routes
+  (`/api/v1/files`, `/api/v1/network/pcap`), `proxy_max_temp_file_size 0` so decrypted downloads are
+  never spooled to disk, and regex-redacted access logs for `/share/` and `/api/v1/shares/`.
+
+### 2. DNS, firewall, and ports
+
+- Create a DNS `A` (and optionally `AAAA`) record pointing `files.example.com` at your server's
+  public IP.
+- Open inbound firewall rules for **TCP 443** (HTTPS) and **TCP 80** (HTTP redirect and ACME HTTP-01
+  certificate renewal only).
+- Keep the internal ports **closed** to the public internet: `frontend` (`127.0.0.1:3000`), `backend`
+  (`127.0.0.1:8000`), and `postgres` (`127.0.0.1:5432`). Never bind `backend` directly to the public
+  internet.
+
+### 3. Production URL, CORS, proxy, cookie, and secret settings
+
+- **Public origin:** Set `PUBLIC_APP_URL=https://files.example.com`. Leave `PUBLIC_API_URL` empty
+  when `/api/` is served from the same domain (recommended). If you host the API on a separate
+  subdomain (`https://api.example.com`), set `PUBLIC_API_URL=https://api.example.com`, set
+  `CORS_ORIGINS=https://files.example.com`, and build the frontend with
+  `VITE_PUBLIC_API_URL=https://api.example.com`.
+- **Trusted proxy headers:** Set `FORWARDED_ALLOW_IPS` to the exact IP/CIDR of your reverse proxy
+  (never `*`) and configure nginx `real_ip` when chaining a TLS terminator in front of the `frontend`
+  nginx container so each recipient receives their own rate-limit and wrong-password budget. Share
+  link URLs **never** trust incoming `Host`, `X-Forwarded-Host`, or `X-Forwarded-Proto` headers.
+- **CORS:** In `ENVIRONMENT=production`, `CORS_ORIGINS` accepts only `https://` origins (never `*`,
+  never `http://`, never loopback). With a same-origin proxy, leave `CORS_ORIGINS` blank.
+- **HSTS and cookies:** Configure HSTS on your TLS proxy (`Strict-Transport-Security: max-age=31536000;
+  includeSubDomains`); the backend also emits `Strict-Transport-Security` in production when requests
+  arrive over HTTPS. CipherForge currently authenticates with bearer tokens and sets **no cookies**;
+  if a future deployment or authenticating reverse proxy introduces session cookies, enforce
+  `Secure; HttpOnly; SameSite=Lax` (or `Strict`).
+- **Secrets and persistent storage:** Inject `CIPHERFORGE_MASTER_KEY`, `POSTGRES_PASSWORD`, and any
+  threat-intelligence provider keys from a managed secret store (never commit `.env`), back up
+  `CIPHERFORGE_MASTER_KEY` separately from the data, and keep PostgreSQL (`postgres_data`) and
+  `encrypted_files` on persistent volumes backed up together (see [Backups](#backups)).
+
+### 4. Manual verification on a real public HTTPS host
+
+After deploying to a public domain (note: because this repository has not yet been deployed to a live
+external host during development, run this checklist on your first real deployment):
+
+1. Check `https://files.example.com/health` and `https://files.example.com/ready` return `200`, and
+   `GET /api/v1/files/status` (authenticated) returns `"share_url_scope": "public_https"`,
+   `"public_app_url": "https://files.example.com"`, and `"share_creation_blocked_reason": null`.
+2. Upload a test file and create a password-protected share link (`max_downloads=1`). Confirm the UI
+   shows the **Public HTTPS link** badge and `https://files.example.com/share/<token>` (no
+   `localhost`, `127.0.0.1`, `0.0.0.0`, `:8000`, or `http://`).
+3. From an **independent external network** (for example a phone on cellular data with Wi-Fi off, or a
+   second remote machine), open the link in a clean/private browser window. Confirm a valid TLS
+   certificate (no browser warning), no password in the URL, and that a wrong password is refused.
+4. Enter the correct password, download the file, and verify byte-for-byte integrity (on Windows
+   PowerShell: `Get-FileHash -Algorithm SHA256 .\original.bin, .\downloaded.bin`; on Linux/macOS:
+   `sha256sum original.bin downloaded.bin`).
+5. Reload the link to verify `max_downloads` enforcement (`share_limit_reached`), then create a second
+   link, revoke it in the dashboard, and confirm opening it from the external device shows **This link
+   has been revoked**.
+6. Inspect proxy and backend logs to confirm the share token was masked as `[redacted]` and never
+   logged in cleartext.
+
 ## Entra ID setup (for `AUTH_MODE=entra`)
 
 The API validates v2.0 access tokens issued by your tenant. In the Entra admin centre:
@@ -411,8 +502,9 @@ tenant; it is covered only by tests that use generated signing keys.
 The intended shape, from the project specification: Azure Container Apps or App Service for the
 containers, Azure Database for PostgreSQL, Blob Storage for encrypted files, Key Vault for
 server-side secrets, Entra ID for identity, and Azure Monitor / Application Insights for telemetry,
-described as infrastructure as code (Bicep or Terraform) in `infra/`. None of it exists yet: `infra/`
-holds only a README.
+described as infrastructure as code (Bicep or Terraform) in `infra/`. None of the Azure IaC exists
+yet: `infra/` currently contains only `infra/README.md` and the self-hosted TLS reverse-proxy templates
+under `infra/proxy/` (`Caddyfile` and `nginx-tls.conf`).
 
 What runs today instead: encrypted files are blobs in a local directory (the `encrypted_files`
 volume under Compose, see [The encrypted-files volume](#the-encrypted-files-volume)), not in Blob
@@ -453,6 +545,7 @@ them, and [testing.md](testing.md) says how to run each suite.
 | Dockerfiles | Both images are built by the CI `docker` job. Its first run failed because the frontend image type-checked files that `.dockerignore` keeps out of the image; that is fixed (see [What the first run on GitHub found](testing.md#what-the-first-run-on-github-found)). Phase 4 added the encrypted-files directory to the backend image, and the job built it on 26 November 2026. **Not built on a personal computer.** |
 | GitHub Actions workflow | `actionlint` clean when last checked, including the browser end-to-end job; pinned action SHAs confirmed to match their release tags. It has run on GitHub. The first run failed two of its four jobs for three reasons (see [What the first run on GitHub found](testing.md#what-the-first-run-on-github-found)); after the fixes all four jobs passed. The first run of the network, file-sharing and four-provider work failed the backend and frontend jobs for three further reasons, which are fixed too (same section); the run after those fixes passed all four jobs. Whether the latest commit passes is shown on GitHub, not here. |
 | `dependabot.yml` | Validated against its published schema. |
+| Share-link URL modes (local, LAN, production-style HTTPS proxy) | Automated unit, integration (`backend/tests/test_public_urls.py`), Vitest component/guard tests, and Playwright E2E (`frontend/e2e/share-urls.spec.ts`) verify local (`http://127.0.0.1`), LAN (`0.0.0.0` bind with LAN IPv4), and production-style HTTPS reverse-proxy (`https://cipherforge.example.test` with ephemeral TLS cert, spoofed `Host`/`X-Forwarded-Host` resistance, password check, SHA-256 verification, download limit, revocation, and expiration). **Not yet verified on a live public internet host with CA-issued TLS**: run the checklist in [Manual verification on a real public HTTPS host](#4-manual-verification-on-a-real-public-https-host) upon first deployment. |
 | Entra token validation against a real tenant | **Not tested.** |
 
 What the CI `docker` job does, step by step (`.github/workflows/ci.yml`): it copies `.env.example` to

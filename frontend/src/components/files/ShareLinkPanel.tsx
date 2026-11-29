@@ -1,8 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import { copyText } from "../../features/files/link";
+import {
+  SHARE_REACHABILITY_COPY,
+  classifyShareUrl,
+  copyText,
+  extractShareUrlHost,
+} from "../../features/files/link";
 import { plural } from "../../features/intel/format";
-import type { Share } from "../../types/files";
+import type { Share, ShareUrlScope } from "../../types/files";
 import DateTime from "../DateTime";
 import FactList from "../FactList";
 import { CheckIcon, CopyIcon, LinkIcon } from "../hud/Icons";
@@ -12,6 +17,10 @@ interface ShareLinkPanelProps {
   /** The whole address a recipient opens. It is shown here and nowhere else. */
   link: string;
   share: Share;
+  /** Reachability classification of `link` from the API. Derived from `link` when omitted. */
+  reachability?: ShareUrlScope;
+  /** Target host of `link` from the API. Derived from `link` when omitted. */
+  host?: string;
   /** Hides the link. The caller drops it, so it cannot be shown again. */
   onDismiss: () => void;
 }
@@ -25,16 +34,47 @@ const COPY_MESSAGES: Record<CopyOutcome, string> = {
     "Your browser would not copy it. The link is selected: press Ctrl+C (Command+C on a Mac) to copy it.",
 };
 
+const REACHABILITY_STYLES: Readonly<
+  Record<ShareUrlScope, { border: string; badge: string; icon: string }>
+> = {
+  local: {
+    border: "border-warn/60 bg-warn/10",
+    badge: "text-warn",
+    icon: "▲",
+  },
+  lan: {
+    border: "border-cipher/50 bg-cipher/10",
+    badge: "text-cipher",
+    icon: "◆",
+  },
+  public_https: {
+    border: "border-ok/50 bg-ok/10",
+    badge: "text-ok",
+    icon: "✓",
+  },
+};
+
 /**
  * The one chance to see a new link. Only a fingerprint of the token is stored, so once this panel
  * is gone nobody, the sender included, can see the link again.
  */
-export default function ShareLinkPanel({ link, share, onDismiss }: ShareLinkPanelProps) {
+export default function ShareLinkPanel({
+  link,
+  share,
+  reachability,
+  host,
+  onDismiss,
+}: ShareLinkPanelProps) {
   const headingId = useId();
   const inputId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [outcome, setOutcome] = useState<CopyOutcome>("idle");
+
+  const resolvedScope = reachability ?? classifyShareUrl(link);
+  const resolvedHost = host ?? extractShareUrlHost(link);
+  const reachabilityCopy = SHARE_REACHABILITY_COPY[resolvedScope];
+  const reachabilityStyle = REACHABILITY_STYLES[resolvedScope];
 
   // The link appears in response to a button that is about to be reset, so focus goes to the panel.
   useEffect(() => {
@@ -60,7 +100,22 @@ export default function ShareLinkPanel({ link, share, onDismiss }: ShareLinkPane
         Your new share link
       </h3>
 
-      <p className="mt-2 flex items-start gap-2 font-medium text-warn">
+      <div
+        data-reachability={resolvedScope}
+        aria-label="Share link reachability"
+        className={`mt-3 rounded-ui border p-3 ${reachabilityStyle.border}`}
+      >
+        <p className={`flex flex-wrap items-center gap-2 font-semibold ${reachabilityStyle.badge}`}>
+          <span aria-hidden="true">{reachabilityStyle.icon}</span>
+          <span>{reachabilityCopy.label}</span>
+          {resolvedHost === "" ? null : (
+            <span className="font-mono text-xs font-normal text-ink-200">({resolvedHost})</span>
+          )}
+        </p>
+        <p className="mt-1 text-xs text-ink-100">{reachabilityCopy.description}</p>
+      </div>
+
+      <p className="mt-3 flex items-start gap-2 font-medium text-warn">
         <span aria-hidden="true">▲</span>
         <span>
           Copy it now: this link is shown only once. CipherForge keeps only a fingerprint of it, so it
@@ -101,6 +156,9 @@ export default function ShareLinkPanel({ link, share, onDismiss }: ShareLinkPane
       <div className="mt-3">
         <FactList
           facts={[
+            ...(resolvedHost === ""
+              ? []
+              : [{ label: "Target host", value: <span className="font-mono">{resolvedHost}</span> }]),
             { label: "Expires", value: <DateTime value={share.expires_at} /> },
             { label: "Downloads allowed", value: plural(share.max_downloads, "download") },
             { label: "Password", value: share.password_protected ? "Needed to download" : "None" },

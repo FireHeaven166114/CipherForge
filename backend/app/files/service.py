@@ -41,6 +41,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.errors import ApiError
+from app.core.public_urls import (
+    PublicUrlError,
+    ValidatedPublicUrl,
+    build_share_path,
+    build_share_url,
+    validate_public_app_url,
+)
 from app.files import crypto
 from app.files.attempts import AttemptLimitExceeded, PasswordAttemptLimiter, client_bucket
 from app.files.logsafe import install_share_token_filter
@@ -268,14 +275,41 @@ class FileService:
     def configured(self) -> bool:
         return self._settings.master_key is not None
 
+    def _resolve_public_url(self) -> tuple[ValidatedPublicUrl | None, str | None]:
+        """Resolve and validate PUBLIC_APP_URL for the active environment."""
+        try:
+            return (
+                validate_public_app_url(
+                    self._settings.public_app_url, environment=self._settings.environment
+                ),
+                None,
+            )
+        except PublicUrlError as exc:
+            return None, f"PUBLIC_APP_URL is not valid for this environment: {exc}."
+
+    def _require_valid_public_url(self) -> ValidatedPublicUrl:
+        resolved, error = self._resolve_public_url()
+        if resolved is None:
+            raise ApiError(
+                503,
+                "share_url_misconfigured",
+                error or "Share links cannot be created: PUBLIC_APP_URL is misconfigured.",
+            )
+        return resolved
+
     def status(self) -> FileFeatureStatus:
         settings = self._settings
+        resolved, url_error = self._resolve_public_url()
         return FileFeatureStatus(
             configured=self.configured,
             max_file_size_bytes=self.max_file_size_bytes,
             default_share_expiry_hours=settings.default_share_expiry_hours,
             max_share_expiry_hours=settings.max_share_expiry_hours,
             max_share_downloads=settings.max_share_downloads,
+            public_app_url=resolved.url if resolved is not None else None,
+            share_url_scope=resolved.scope if resolved is not None else None,
+            share_url_host=resolved.host if resolved is not None else None,
+            share_creation_blocked_reason=url_error,
         )
 
     def require_configured(self) -> bytes:
@@ -546,6 +580,7 @@ class FileService:
         file = self._owned_file(session, caller.actor, file_id)
         hours, max_downloads = self._share_limits(request)
         master_key = self.require_configured()
+        resolved_url = self._require_valid_public_url()
         if file.status != FileStatus.ACTIVE.value:
             raise _file_unavailable()
         try:
@@ -622,9 +657,19 @@ class FileService:
                 "file_id": str(file.id),
                 "share_id": str(share_id),
                 "protected": share.password_protected,
+                "reachability": resolved_url.scope,
             },
         )
-        return ShareCreated(share=_share_out(share, now), token=token, path=f"/share/{token}")
+        path = build_share_path(token)
+        url = build_share_url(resolved_url.url, token, environment=self._settings.environment)
+        return ShareCreated(
+            share=_share_out(share, now),
+            token=token,
+            path=path,
+            url=url,
+            reachability=resolved_url.scope,
+            host=resolved_url.host,
+        )
 
     @staticmethod
     def _busy() -> ApiError:

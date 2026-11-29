@@ -130,22 +130,71 @@ curl.exe -X POST http://127.0.0.1:8000/api/v1/files `
 | `max_downloads` | 1 | 1 up to `MAX_SHARE_DOWNLOADS` (100). |
 | `password` | none | 8 to 128 characters. An empty string is invalid; leave the field out for no password. |
 
-The response contains the share record and the token, once:
+The response contains the share record, the one-time token, the canonical `url`, and its
+reachability metadata:
 
 ```json
-{ "share": { "id": "…", "status": "active", "downloads_remaining": 1, "password_protected": false },
+{
+  "share": { "id": "…", "status": "active", "downloads_remaining": 1, "password_protected": false },
   "token": "…43 characters…",
-  "path": "/share/<token>" }
+  "path": "/share/<token>",
+  "url": "https://files.example.com/share/<token>",
+  "reachability": "public_https",
+  "host": "files.example.com"
+}
 ```
 
-The dashboard builds the full link from its own address and the `path`. After this response the token
-cannot be shown again, because only its SHA-256 hash is stored. If it is lost, revoke the link and
-create a new one. The link holds neither a key nor the password: the key stays on the server.
+The backend builds `url` from the configured `PUBLIC_APP_URL` and `path`, never from raw request
+`Host` or `X-Forwarded-Host` headers and never from `INTERNAL_API_URL`. The dashboard displays the
+server-generated `url` verbatim together with its reachability badge (`Local-only link`,
+`Local-network link`, or `Public HTTPS link`). If the backend cannot produce a safe URL in
+production, creation fails closed with `503 share_url_misconfigured`.
+
+After this response the token cannot be shown again, because only its SHA-256 hash is stored. If it
+is lost, revoke the link and create a new one. The link holds neither an encryption key nor the
+password: keys stay on the server, and passwords are sent separately by the owner over another
+channel.
 
 Creating a link is limited per user (`SHARE_CREATE_RATE_LIMIT_PER_MINUTE`, default 10). A password link
 costs one Argon2id derivation, and those share a small number of slots with password downloads, so
 the limit stops one user from taking them all. A file that has been quarantined (see
 [Integrity failures](#integrity-failures)) cannot be shared.
+
+### Share-link URLs and reachability
+
+A generated share link only works for recipients who can actually route to the origin in
+`PUBLIC_APP_URL`:
+
+- **Why `localhost` / `127.0.0.1` only works on one machine.** Loopback addresses (`localhost`,
+  `127.0.0.1`, `[::1]`) always resolve to the recipient's own device. Opening
+  `http://127.0.0.1:5173/share/<token>` on a phone or another laptop tries to connect to port `5173`
+  on that other device, not your CipherForge server.
+- **Bind address vs. public URL.** Binding a server to `0.0.0.0` (or `::`) tells the operating
+  system to accept connections on all local network interfaces, whereas `127.0.0.1` accepts loopback
+  connections only. `0.0.0.0` is **never** a valid link address for a browser, so CipherForge rejects
+  `0.0.0.0` and `::` in `PUBLIC_APP_URL` at startup. Instead, bind the server to the interface you
+  intend to serve on, and set `PUBLIC_APP_URL` to the exact origin browsers should open.
+- **Three reachability scopes.** `GET /api/v1/files/status` reports `public_app_url`,
+  `share_url_scope`, `share_url_host`, and `share_creation_blocked_reason`, and every `ShareCreated`
+  response classifies `reachability` into one of:
+  - `local` (**Local-only link**): `http://localhost`, `127.0.0.1`, or `[::1]`. Works only on the
+    machine running CipherForge. The dashboard warns before and after creating a link.
+  - `lan` (**Local-network link**): `http://` or `https://` on a private/RFC 1918 IP, link-local IP,
+    or `.local` / single-label host (for example `http://192.168.1.42:5173`). Works on the same Wi-Fi
+    or LAN when the server binds to `0.0.0.0` and the host firewall allows the port.
+  - `public_https` (**Public HTTPS link**): `https://` on a publicly routable domain or public IP
+    (for example `https://files.example.com`). Required when `ENVIRONMENT=production`; plain `http`,
+    loopback, private IPs, wildcard hosts, paths, queries, fragments, or embedded credentials are
+    rejected at startup.
+- **Header-spoofing and log protection.** Share links never trust `Host`, `X-Forwarded-Host`, or
+  `X-Forwarded-Proto` from incoming requests, preventing Host-header link poisoning. Both backend
+  request/error logs and the proxy templates mask `/share/<token>` and `/api/v1/shares/<token>` so
+  share tokens are never written in cleartext.
+
+Step-by-step setup and manual verification for local, LAN, and optional temporary tunnels live in
+[setup.md](setup.md#share-link-modes-local-lan-public-https-and-temporary-tunnels); production HTTPS
+reverse-proxy deployment lives in
+[deployment.md](deployment.md#public-https-deployment-for-share-links).
 
 ## Opening and downloading a link
 
@@ -403,8 +452,10 @@ These follow from the current design and are not hidden.
 | Blob storage | `backend/app/files/storage.py` |
 | Wrong-password budget and client bucketing | `backend/app/files/attempts.py` |
 | File-name cleaning and `Content-Disposition` | `backend/app/files/names.py` |
-| Share token masking in logs | `backend/app/files/logsafe.py` |
+| Share token masking in logs | `backend/app/files/logsafe.py`, `backend/app/core/logging_config.py` |
+| Public URL validation, classification, and share-URL building | `backend/app/core/public_urls.py` |
 | Tables | `backend/app/models/files.py`, migration `0005_encrypted_files` |
 | Request and response models | `backend/app/schemas/files.py` |
-| Tests | `backend/tests/test_files_*.py`, helpers in `backend/tests/files_helpers.py` |
-| Dashboard | `frontend/src/pages/FilesPage.tsx`, `frontend/src/pages/SharePage.tsx`, `frontend/src/components/files/` |
+| Tests | `backend/tests/test_files_*.py`, `backend/tests/test_public_urls.py`, helpers in `backend/tests/files_helpers.py` |
+| Dashboard | `frontend/src/pages/FilesPage.tsx`, `frontend/src/pages/SharePage.tsx`, `frontend/src/components/files/`, `frontend/src/features/files/link.ts` |
+| Browser E2E tests | `frontend/e2e/files.spec.ts`, `frontend/e2e/share-urls.spec.ts` |

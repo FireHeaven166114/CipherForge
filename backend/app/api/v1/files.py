@@ -300,6 +300,7 @@ def delete_file(
         **_OWNER_NOT_FOUND,
         409: {"description": "`file_unavailable`."},
         429: {"description": "`rate_limited`; see `Retry-After`."},
+        503: {"description": "`feature_not_configured` or `share_url_misconfigured`."},
     },
 )
 def create_share(

@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictInt, field_validator
 
+from app.core.public_urls import ShareUrlScope
 from app.files.crypto import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 
 ShareStatus = Literal["active", "expired", "revoked", "exhausted"]
@@ -30,6 +31,10 @@ class FileFeatureStatus(BaseModel):
     max_share_downloads: int
     min_password_length: int = MIN_PASSWORD_LENGTH
     max_password_length: int = MAX_PASSWORD_LENGTH
+    public_app_url: str | None = None
+    share_url_scope: ShareUrlScope | None = None
+    share_url_host: str | None = None
+    share_creation_blocked_reason: str | None = None
 
 
 class ShareOut(BaseModel):
@@ -90,6 +95,11 @@ class ShareCreated(BaseModel):
     # Shown exactly once: only its SHA-256 is stored, so it cannot be shown again.
     token: str
     path: str
+    # Canonical recipient-facing URL built from validated PUBLIC_APP_URL. Never derived from
+    # untrusted Host headers or INTERNAL_API_URL.
+    url: str
+    reachability: ShareUrlScope
+    host: str
 
 
 class ActivityItem(BaseModel):

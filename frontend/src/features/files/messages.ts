@@ -43,6 +43,10 @@ export function describeFileError(error: ApiError, context: ErrorContext = {}): 
       return "The upload did not finish, so nothing was stored. Try again.";
     case "feature_not_configured":
       return `Encrypted files are not set up on this server. An administrator must set ${MASTER_KEY_SETTING}.`;
+    case "share_url_misconfigured":
+      return "Share links cannot be created because PUBLIC_APP_URL is missing or invalid for this environment. Configure a valid PUBLIC_APP_URL before sharing.";
+    case "api_url_misconfigured":
+      return "The configured VITE_PUBLIC_API_URL is invalid for this build. Configure a valid public https:// API URL or leave it unset for same-origin proxying.";
     case "encryption_key_mismatch":
       return `The server's master key does not match the one that protects these files, so nothing was changed. An administrator must check ${MASTER_KEY_SETTING}.`;
     case "file_not_found":

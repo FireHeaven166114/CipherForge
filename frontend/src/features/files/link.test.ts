@@ -1,11 +1,73 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { removeClipboardStubs, stubClipboard, stubExecCommand } from "../../test/filesFixtures";
-import { buildShareLink, copyText } from "./link";
+import { makeShareCreated, removeClipboardStubs, stubClipboard, stubExecCommand } from "../../test/filesFixtures";
+import {
+  SHARE_REACHABILITY_COPY,
+  buildShareLink,
+  classifyShareUrl,
+  copyText,
+  extractShareUrlHost,
+  resolveShareLink,
+} from "./link";
+
+describe("classifyShareUrl", () => {
+  it("classifies loopback and unspecified hosts as local", () => {
+    for (const url of [
+      "http://127.0.0.1:5173/share/abc",
+      "http://localhost:5173/share/abc",
+      "https://localhost/share/abc",
+      "http://app.localhost:5173/share/abc",
+      "http://[::1]:5173/share/abc",
+      "http://0.0.0.0:5173/share/abc",
+      "not-a-url",
+    ]) {
+      expect(classifyShareUrl(url), url).toBe("local");
+    }
+  });
+
+  it("classifies RFC1918, CGNAT, link-local, .local/.lan/.internal, single-label, and public HTTP hosts as lan", () => {
+    for (const url of [
+      "http://192.168.1.25:5173/share/abc",
+      "http://10.0.0.15:8080/share/abc",
+      "http://172.16.4.9:5173/share/abc",
+      "http://100.64.1.2:5173/share/abc",
+      "http://169.254.1.10/share/abc",
+      "http://workstation.local:5173/share/abc",
+      "https://cipherforge.lan/share/abc",
+      "https://vault.internal/share/abc",
+      "http://frontend:5173/share/abc",
+      "http://cipherforge.example.com/share/abc",
+    ]) {
+      expect(classifyShareUrl(url), url).toBe("lan");
+    }
+  });
+
+  it("classifies public HTTPS domains (including subpaths and ports) as public_https", () => {
+    for (const url of [
+      "https://cipherforge.example.com/share/abc",
+      "https://cipherforge.example.com:8443/app/share/abc",
+      "https://vault.security.example.org/share/abc",
+    ]) {
+      expect(classifyShareUrl(url), url).toBe("public_https");
+    }
+  });
+});
+
+describe("extractShareUrlHost", () => {
+  it("extracts host with non-default port and strips default ports", () => {
+    expect(extractShareUrlHost("https://cipherforge.example.com:443/share/abc")).toBe("cipherforge.example.com");
+    expect(extractShareUrlHost("http://192.168.1.25:5173/share/abc")).toBe("192.168.1.25:5173");
+    expect(extractShareUrlHost("not-a-url")).toBe("");
+  });
+});
 
 describe("buildShareLink", () => {
-  it("puts the page's own origin in front of the path the API returned", () => {
+  it("joins base URL and path without trailing-slash duplication and preserves subpath prefixes", () => {
     expect(buildShareLink("/share/abc", "https://cipherforge.example")).toBe("https://cipherforge.example/share/abc");
+    expect(buildShareLink("/share/abc", "https://cipherforge.example/")).toBe("https://cipherforge.example/share/abc");
+    expect(buildShareLink("/share/abc", "https://cipherforge.example/cipherforge/")).toBe(
+      "https://cipherforge.example/cipherforge/share/abc",
+    );
     expect(buildShareLink("/share/abc")).toBe(`${window.location.origin}/share/abc`);
   });
 
@@ -20,6 +82,44 @@ describe("buildShareLink", () => {
     expect(buildShareLink("https://evil.example/x", "https://cipherforge.example")).toBe(
       "https://cipherforge.example/https://evil.example/x",
     );
+  });
+});
+
+describe("resolveShareLink", () => {
+  it("preserves the canonical server-issued URL instead of rewriting to window.location.origin", () => {
+    const created = makeShareCreated({
+      url: "https://cipherforge.example.com/share/abc123",
+      reachability: "public_https",
+      host: "cipherforge.example.com",
+    });
+
+    expect(resolveShareLink(created)).toEqual({
+      url: "https://cipherforge.example.com/share/abc123",
+      reachability: "public_https",
+      host: "cipherforge.example.com",
+    });
+    expect(SHARE_REACHABILITY_COPY.local.label).toBe("Local-only link");
+    expect(SHARE_REACHABILITY_COPY.lan.label).toBe("Local-network link");
+    expect(SHARE_REACHABILITY_COPY.public_https.label).toBe("Public HTTPS link");
+  });
+
+  it("extracts host from url when host is empty and rejects non-http(s) or malformed URLs", () => {
+    expect(
+      resolveShareLink(
+        makeShareCreated({
+          url: "http://192.168.1.50:5173/share/abc123",
+          reachability: "lan",
+          host: "",
+        }),
+      ),
+    ).toEqual({
+      url: "http://192.168.1.50:5173/share/abc123",
+      reachability: "lan",
+      host: "192.168.1.50:5173",
+    });
+
+    expect(() => resolveShareLink(makeShareCreated({ url: "javascript:alert(1)" }))).toThrow(/unsupported scheme/i);
+    expect(() => resolveShareLink(makeShareCreated({ url: "not a url" }))).toThrow(/invalid share URL/i);
   });
 });
 

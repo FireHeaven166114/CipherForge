@@ -24,6 +24,9 @@ export const SHARE_TOKEN = "Zk3p_Q8rT0-vN1xLw5yU7aB9cD2eF4gH6iJ8kM0nO1p";
 export const CREATED_AT = "2026-05-20T08:30:00Z";
 export const EXPIRES_AT = "2026-05-21T08:30:00Z";
 
+export const DEFAULT_PUBLIC_APP_URL = "http://127.0.0.1:5173";
+export const DEFAULT_SHARE_HOST = "127.0.0.1:5173";
+
 export function makeFileStatus(overrides: Partial<FileFeatureStatus> = {}): FileFeatureStatus {
   return {
     configured: true,
@@ -33,6 +36,10 @@ export function makeFileStatus(overrides: Partial<FileFeatureStatus> = {}): File
     max_share_downloads: 100,
     min_password_length: 8,
     max_password_length: 128,
+    public_app_url: DEFAULT_PUBLIC_APP_URL,
+    share_url_scope: "local",
+    share_url_host: DEFAULT_SHARE_HOST,
+    share_creation_blocked_reason: null,
     ...overrides,
   };
 }
@@ -81,6 +88,9 @@ export function makeShareCreated(overrides: Partial<ShareCreated> = {}): ShareCr
     share: makeShare(),
     token: SHARE_TOKEN,
     path: `/share/${SHARE_TOKEN}`,
+    url: `${DEFAULT_PUBLIC_APP_URL}/share/${SHARE_TOKEN}`,
+    reachability: "local",
+    host: DEFAULT_SHARE_HOST,
     ...overrides,
   };
 }
@@ -294,7 +304,19 @@ export function serveVault(options: VaultOptions = {}): Vault {
     });
     file.shares.unshift(share);
     record(file.id, makeActivityItem({ action: "SHARE_CREATE", share_id: share.id }));
-    return jsonResponse({ share, token: SHARE_TOKEN, path: `/share/${SHARE_TOKEN}` }, { status: 201 });
+    const baseUrl = (status.public_app_url ?? DEFAULT_PUBLIC_APP_URL).replace(/\/+$/, "");
+    const path = `/share/${SHARE_TOKEN}`;
+    return jsonResponse(
+      {
+        share,
+        token: SHARE_TOKEN,
+        path,
+        url: `${baseUrl}${path}`,
+        reachability: status.share_url_scope ?? "local",
+        host: status.share_url_host ?? DEFAULT_SHARE_HOST,
+      },
+      { status: 201 },
+    );
   }
 
   function revoke(file: StoredFileDetail, shareId: string | undefined): Response {

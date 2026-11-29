@@ -651,10 +651,13 @@ password, anyone who has the link and the password. The encryption key is not pa
 tell the person the password through another channel. Under the link, the panel repeats what the
 link allows: when it expires, how many downloads it has and whether a password is needed.
 
-The link is built from the address you are using, so on your own computer it looks like
-`http://127.0.0.1:5173/share/<a long random token>` and works only on that computer. Behind a real
-host name it uses that name. (The picture was taken on a demo server on port 4280, so its link says
-4280.)
+The link is built on the server from `PUBLIC_APP_URL` and shown with a reachability badge:
+**Local-only link** (`http://127.0.0.1:5173/share/<token>` — works only on this machine, with a
+clear warning before you copy it), **Local-network link** (works on the same Wi-Fi/LAN), or
+**Public HTTPS link** (for a deployed HTTPS host). See
+[Share-link URLs and reachability](file-sharing.md#share-link-urls-and-reachability) and
+[Share-link modes](setup.md#share-link-modes-local-lan-public-https-and-temporary-tunnels) to share
+links with other devices. (The picture was taken on an earlier demo build on port 4280.)
 
 **Delete file** asks "Delete this file?" and warns that it "permanently deletes the encrypted file
 and its key" and that every link made for it stops working at once. The audit log keeps a record

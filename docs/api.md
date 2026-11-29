@@ -34,7 +34,8 @@ marked **not implemented**.
 - **Caching and headers.** Responses are sent with `Cache-Control: no-store`,
   `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`,
   unless the route sets a value of its own. A share download does ([the headers are listed
-  below](#downloading-through-a-link)).
+  below](#downloading-through-a-link)). When `ENVIRONMENT=production` and a request arrives over HTTPS,
+  responses also carry `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
 - **Timestamps.** Every timestamp in a JSON body is UTC, timezone-aware and in ISO 8601 form, for
   example `2026-01-02T10:15:30Z`. Text written for people is in Indian Standard Time instead, as
   `DD-MM-YYYY hh:mm:ss A IST` (for example `25-11-2026 09:49:00 AM IST`): the `explanation` of a
@@ -617,7 +618,7 @@ answer does not reveal whether the file exists.
 
 | Request | What it does | Success | Errors besides the generic ones |
 | --- | --- | --- | --- |
-| `GET /api/v1/files/status` | Whether the feature is configured, and its limits: `configured`, `max_file_size_bytes`, `default_share_expiry_hours`, `max_share_expiry_hours`, `max_share_downloads`, `min_password_length`, `max_password_length`. | `200` | None. |
+| `GET /api/v1/files/status` | Whether the feature is configured, its limits, and share-link reachability metadata: `configured`, `max_file_size_bytes`, `default_share_expiry_hours`, `max_share_expiry_hours`, `max_share_downloads`, `min_password_length`, `max_password_length`, `public_app_url`, `share_url_scope` (`local`, `lan`, `public_https`, or `unconfigured`), `share_url_host`, and `share_creation_blocked_reason` (`null` when creation is allowed). | `200` | None. |
 | `POST /api/v1/files` | Encrypt and store a file ([details below](#uploading-a-file)). | `201` `FileOut` | See below. |
 | `GET /api/v1/files` | The caller's files, newest first. Query: `limit` (1 to 200, default 50), `offset` (0 to 1,000,000). | `200` `{items, total}` | None. |
 | `GET /api/v1/files/{file_id}` | One file with its links. A link carries no token. | `200` `FileDetail` | `404 file_not_found`. |
@@ -671,6 +672,7 @@ A value out of range answers `422 validation_error`, and `details` names the fie
 | --- | --- | --- |
 | 404 | `file_not_found` | The file does not exist or is not the caller's. |
 | 503 | `feature_not_configured` | No master key is set. |
+| 503 | `share_url_misconfigured` | `PUBLIC_APP_URL` is missing or not valid for this environment (for example non-HTTPS or non-public in `ENVIRONMENT=production`), so the server refuses to mint an unreachable or unsafe link. |
 | 409 | `file_unavailable` | The file is quarantined (its `status` is `corrupt`), or its stored key failed verification just now, which quarantines it. |
 | 503 | `encryption_key_mismatch` | The configured master key is not the one that encrypted this file. |
 | 429 | `rate_limited` | More than `SHARE_CREATE_RATE_LIMIT_PER_MINUTE` links (default 10) in a minute by this user. `Retry-After` is set. |
@@ -697,13 +699,17 @@ holds neither a key nor the password.
     "status": "active"
   },
   "token": "<43 URL-safe characters, shown only here>",
-  "path": "/share/<token>"
+  "path": "/share/<token>",
+  "url": "https://files.example.com/share/<token>",
+  "reachability": "public_https",
+  "host": "files.example.com"
 }
 ```
 
-`path` is the route of the dashboard page for the link, and the dashboard builds the full address from
-its own origin. To download without the dashboard, use the API address
-`/api/v1/shares/<token>/download`.
+`url` is the canonical browser link built by the server from `PUBLIC_APP_URL` and `path` (never from
+incoming `Host` or `X-Forwarded-Host` headers). `reachability` is `local`, `lan`, or `public_https`,
+and `host` is the link's `host[:port]`. To download without the dashboard, use the API address
+`/api/v1/shares/<token>/download` (against `PUBLIC_API_URL` if split from the frontend origin).
 
 #### Owner response objects
 
@@ -713,7 +719,7 @@ its own origin. To download without the dashboard, use the API address
 | `FileDetail` | Everything in `FileOut`, plus `shares`, a list of `ShareOut`. |
 | `ShareOut` | `id`, `file_id`, `created_at`, `expires_at`, `max_downloads`, `download_count`, `downloads_remaining`, `last_downloaded_at`, `revoked_at`, `password_protected`, `status`. |
 | `ShareOut.status` | `active`, `expired`, `revoked` or `exhausted` (all downloads used). A link that is several of these shows the first in the order `revoked`, `expired`, `exhausted`, `active`. |
-| `ShareCreated` | `share` (a `ShareOut`), `token` and `path`. |
+| `ShareCreated` | `share` (a `ShareOut`), `token`, `path`, `url`, `reachability`, and `host`. |
 
 ### Share-link endpoints
 

@@ -2,9 +2,19 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// The browser always talks to the API on its own origin. In development the
+// The browser talks to the API on its own origin by default. In development the
 // Vite server forwards those paths to the backend; in Docker, nginx does.
-const backendTarget = process.env.VITE_DEV_PROXY_TARGET ?? "http://127.0.0.1:8000";
+// Binding defaults to 127.0.0.1 for single-machine safety; set VITE_DEV_HOST=0.0.0.0
+// to opt in to local-network / LAN access.
+const backendTarget =
+  process.env.VITE_DEV_PROXY_TARGET ?? process.env.INTERNAL_API_URL ?? "http://127.0.0.1:8000";
+const devHost = process.env.VITE_DEV_HOST || "127.0.0.1";
+
+const proxyRules = {
+  "/health": backendTarget,
+  "/ready": backendTarget,
+  "/api": backendTarget,
+};
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -13,14 +23,16 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   server: {
-    host: "127.0.0.1",
+    host: devHost,
     port: 5173,
     strictPort: true,
-    proxy: {
-      "/health": backendTarget,
-      "/ready": backendTarget,
-      "/api": backendTarget,
-    },
+    proxy: proxyRules,
+  },
+  preview: {
+    host: devHost,
+    port: 4173,
+    strictPort: true,
+    proxy: proxyRules,
   },
   test: {
     environment: "jsdom",

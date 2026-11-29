@@ -1,0 +1,47 @@
+# CipherForge production reverse proxy example — Caddy (automatic Let's Encrypt HTTPS).
+#
+# Prerequisites:
+#   1. Point a public DNS A/AAAA record (for example cipherforge.example.com) to this host.
+#   2. Allow inbound TCP 80 (ACME HTTP-01 + redirect) and TCP 443 (HTTPS) in your firewall.
+#   3. In CipherForge's `.env`, set:
+#        ENVIRONMENT=production
+#        PUBLIC_APP_URL=https://cipherforge.example.com
+#        FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+#   4. Keep the Docker Compose `frontend` port bound to 127.0.0.1:3000 (the default).
+#
+# Run:
+#   caddy run --config infra/proxy/Caddyfile
+#
+# Replace cipherforge.example.com with your real domain before deploying.
+
+cipherforge.example.com {
+	# Caddy obtains and renews TLS certificates automatically and redirects HTTP -> HTTPS.
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+	}
+
+	# Redact bearer share tokens before access logs are written.
+	# Never log raw /share/<token> or /api/v1/shares/<token> paths.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "/(share|api/v1/shares)/[^/?#]+" "/$1/[redacted]"
+				request>headers>Authorization delete
+			}
+		}
+	}
+
+	# Reverse-proxy to the Compose frontend (which serves the built SPA and forwards /api/*
+	# to the internal backend container). Flush immediately so encrypted uploads and decrypted
+	# downloads stream instead of spooling plaintext to disk.
+	reverse_proxy 127.0.0.1:3000 {
+		flush_interval -1
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+		header_up Host {host}
+	}
+}

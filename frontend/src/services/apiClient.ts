@@ -1,3 +1,4 @@
+import { classifyShareUrl } from "../features/files/link";
 import type { ApiErrorEnvelope } from "../types/api";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -24,6 +25,73 @@ export class ApiError extends Error {
     this.correlationId = init.correlationId;
     this.retryAfterSeconds = init.retryAfterSeconds;
   }
+}
+
+/**
+ * Resolves an API path against an optional `VITE_PUBLIC_API_URL` build-time override.
+ * When unset (the recommended same-origin proxy setup), relative paths are preserved verbatim.
+ * In production builds, any explicit API base URL must be a public `https://` URL without
+ * credentials, query strings, fragments, or unspecified/local addresses.
+ */
+export function resolveApiUrl(
+  path: string,
+  configuredBase: string | undefined = import.meta.env.VITE_PUBLIC_API_URL,
+  isProduction: boolean = import.meta.env.PROD,
+): string {
+  const trimmed = configuredBase?.trim() ?? "";
+  if (trimmed === "") return path;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new ApiError({
+      message: "VITE_PUBLIC_API_URL is not a valid absolute http(s) URL.",
+      status: 0,
+      code: "api_url_misconfigured",
+    });
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new ApiError({
+      message: "VITE_PUBLIC_API_URL must use the http or https scheme.",
+      status: 0,
+      code: "api_url_misconfigured",
+    });
+  }
+  if (parsed.username !== "" || parsed.password !== "") {
+    throw new ApiError({
+      message: "VITE_PUBLIC_API_URL must not contain embedded credentials.",
+      status: 0,
+      code: "api_url_misconfigured",
+    });
+  }
+  if (parsed.search !== "" || parsed.hash !== "") {
+    throw new ApiError({
+      message: "VITE_PUBLIC_API_URL must not contain a query string or fragment.",
+      status: 0,
+      code: "api_url_misconfigured",
+    });
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === "0.0.0.0" || host === "::" || host === "[::]") {
+    throw new ApiError({
+      message: "VITE_PUBLIC_API_URL must not use bind-all address 0.0.0.0 or ::.",
+      status: 0,
+      code: "api_url_misconfigured",
+    });
+  }
+  if (isProduction && classifyShareUrl(trimmed) !== "public_https") {
+    throw new ApiError({
+      message:
+        "VITE_PUBLIC_API_URL must be a public https:// URL in production builds (not localhost or private IPs).",
+      status: 0,
+      code: "api_url_misconfigured",
+    });
+  }
+
+  const cleanBase = trimmed.replace(/\/+$/, "");
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  return `${cleanBase}${cleanPath}`;
 }
 
 /** Callers of `request` only ever handle ApiError; anything else becomes a generic one. */
@@ -108,6 +176,7 @@ interface Transport {
 
 /** Adds the bearer token (when there is one and the endpoint wants it) and sends the request. */
 async function send(path: string, transport: Transport): Promise<Response> {
+  const url = resolveApiUrl(path);
   const { method, headers, body, signal, timeoutMs, authenticated } = transport;
   const token = authenticated && tokenProvider ? await tokenProvider() : null;
   const sent = token ? { ...headers, Authorization: `Bearer ${token}` } : headers;
@@ -116,7 +185,7 @@ async function send(path: string, transport: Transport): Promise<Response> {
   const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
 
   try {
-    return await fetch(path, {
+    return await fetch(url, {
       method,
       headers: sent,
       body,

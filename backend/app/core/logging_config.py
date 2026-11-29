@@ -32,6 +32,14 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(Bearer|Basic)\s+[\w\-.~+/]+=*", re.IGNORECASE), rf"\1 {REDACTED}"),
     # scheme://user:password@host - the password may contain '@'.
     (re.compile(r"(?<=://)([^\s/:@]+):[^\s/]*@"), rf"\1:{REDACTED}@"),
+    # Share-link bearer tokens in any logged URL or path (/share/<token> or /shares/<token>).
+    (
+        re.compile(
+            r"(?<=/shares/)(?!\[redacted\]|\[REDACTED\])[^/?#\s\"'&]+|"
+            r"(?<=/share/)(?!\[redacted\]|\[REDACTED\])[^/?#\s\"'&]+"
+        ),
+        REDACTED,
+    ),
     # name=value, name: value or "name": "value" where the name looks sensitive.
     (
         re.compile(

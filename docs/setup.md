@@ -803,7 +803,7 @@ the API (`Ctrl+C`) and start it again.**
 
 | Variable | Default | Valid values | What it does |
 | --- | --- | --- | --- |
-| `ENVIRONMENT` | `production` (the template sets `development`) | `development`, `test`, `production` | `production` is strict: it needs PostgreSQL, refuses `AUTH_MODE=dev`, refuses a database URL that still contains `CHANGE_ME`, and switches the `/docs` and `/openapi.json` pages off. |
+| `ENVIRONMENT` | `production` (the template sets `development`) | `development`, `test`, `production` | `production` is strict: it needs PostgreSQL, refuses `AUTH_MODE=dev`, refuses a database URL that still contains `CHANGE_ME`, requires a public `https://` `PUBLIC_APP_URL` (and HTTPS-only `CORS_ORIGINS`), sends `Strict-Transport-Security`, and switches the `/docs` and `/openapi.json` pages off. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` | How much the API writes to its log. |
 | `LOG_FORMAT` | `json` (the template sets `console`) | `console`, `json` | `console` is easy to read. `json` is for log tools. |
 | `APP_NAME`, `APP_VERSION` | `cipherforge-api`, and the project's version | Text | The service name and version that `/health` reports. The version is also in the start-up log line. Neither is in `.env.example`, and you normally leave them out. |
@@ -827,7 +827,15 @@ the API (`Ctrl+C`) and start it again.**
 
 | Variable | Default | Valid values | What it does |
 | --- | --- | --- | --- |
-| `CORS_ORIGINS` | Empty | A comma-separated list of web addresses (origins), such as `https://dashboard.example.com`. `*` is refused. | Other web addresses that may call the API from a browser. A trailing `/` is removed. Leave it empty when the dashboard reaches the API through its own web server, as Vite and nginx both do. |
+| `CORS_ORIGINS` | Empty | A comma-separated list of web addresses (origins), such as `https://dashboard.example.com`. `*`, paths, queries, fragments, and credentials are refused. In `ENVIRONMENT=production`, only `https://` origins (no loopback/wildcard hosts) are accepted. | Other web addresses that may call the API from a browser. A trailing `/` is removed. Leave it empty when the dashboard reaches the API through its own web server, as Vite and nginx both do. |
+
+**Public and internal URLs** (more in [Share-link URLs and reachability](file-sharing.md#share-link-urls-and-reachability))
+
+| Variable | Default | Valid values | What it does |
+| --- | --- | --- | --- |
+| `PUBLIC_APP_URL` | `http://127.0.0.1:5173` in `development`/`test` (Docker Compose defaults to `http://localhost:3000`); **required** in `production` | Origin only (`scheme://host[:port]`), trailing `/` stripped; no path, query, fragment, userinfo, or wildcard bind host (`0.0.0.0`, `::`). In `production`, must be a public `https://` origin (never `http://`, loopback, RFC 1918 private IP, link-local, or `.local`). | The exact browser origin used by the backend to build canonical share links (`{PUBLIC_APP_URL}/share/{token}`). Never derived from incoming `Host` or `X-Forwarded-Host` headers. |
+| `PUBLIC_API_URL` | Empty (same origin as `PUBLIC_APP_URL`) | Same origin rules as `PUBLIC_APP_URL` (`https://` public origin required when set in `production`). | Optional public origin for the API when it is hosted on a separate subdomain (for example `https://api.example.com`) instead of reverse-proxied under `PUBLIC_APP_URL`. |
+| `INTERNAL_API_URL` | Empty | Valid `http://` or `https://` origin (trailing `/` stripped). | Optional internal service-to-service URL (for example `http://backend:8000` inside Docker). Never exposed in generated share links. |
 
 **Threat-intelligence providers**
 
@@ -921,6 +929,8 @@ process.
 | `CIPHERFORGE_DEMO_DB` | `demo.db` | A `.db` file directly inside `backend/.demo/` | Use another demo database. |
 | `CIPHERFORGE_DEMO_ROLES` | `SecurityAnalyst` | The same comma-separated roles as `DEV_AUTH_ROLES` | The roles of the demo's user. |
 | `VITE_DEV_PROXY_TARGET` | `http://127.0.0.1:8000` | A web address | Where the dashboard's development server sends API requests. Set it in the terminal that runs `npm run dev`, not in `.env`. |
+| `VITE_DEV_HOST` | `127.0.0.1` | Host/IP to bind Vite to, for example `0.0.0.0` for same-Wi-Fi/LAN testing | Controls which network interface the Vite dev server listens on. Keep `127.0.0.1` for single-machine use; set to `0.0.0.0` only when testing from another device on a trusted LAN. |
+| `VITE_PUBLIC_API_URL` | Empty (same origin `/api/...`) | An `http` or `https` origin with no credentials, query, or fragment | Optional build-time override when the static frontend and API are deployed on separate origins instead of behind a same-origin reverse proxy. |
 
 How the settings reach the containers is in [Configuration](deployment.md#configuration), and what to
 change before the stack faces a network is in
@@ -989,6 +999,104 @@ are not set up on this server" instead of the upload form.
   [Before exposing it beyond your machine](deployment.md#before-exposing-it-beyond-your-machine).
 - **There is no key rotation yet.** Nothing re-encrypts stored files under a new key. If you change
   the key, files made under the old one stay unreadable until the old key is back.
+
+## Share-link modes: local, LAN, public HTTPS, and temporary tunnels
+
+Share links are generated by the backend from `PUBLIC_APP_URL` (never from browser origin or request
+headers). Choose the mode that matches who needs to open the link, and verify it before sending links
+to others. How reachability is classified is explained in
+[Share-link URLs and reachability](file-sharing.md#share-link-urls-and-reachability).
+
+### 1. Local-only testing (same machine)
+
+Default development settings (`PUBLIC_APP_URL=http://127.0.0.1:5173`, API on `127.0.0.1:8000`, Vite
+on `127.0.0.1:5173`) generate links such as `http://127.0.0.1:5173/share/<token>`. They work **only**
+on the machine running CipherForge, and the Files screen labels them **Local-only link**.
+
+To verify end to end on Windows PowerShell:
+
+1. Start the API (`.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory`) with
+   `CIPHERFORGE_MASTER_KEY` set in `.env`, and start the frontend (`npm.cmd run dev`).
+2. Confirm `Invoke-RestMethod http://127.0.0.1:8000/api/v1/files/status` reports
+   `"share_url_scope": "local"` and `"public_app_url": "http://127.0.0.1:5173"`.
+3. Open <http://127.0.0.1:5173/files>, upload a test file (for example `sample.bin`), and create a
+   link (optionally with a password and `max_downloads=1`). Confirm the **Local-only link** badge and
+   warning appear and the generated URL starts with `http://127.0.0.1:5173/share/`.
+4. Open the link in a clean/private browser window, enter the password if set, download the file, and
+   compare checksums:
+
+   ```powershell
+   Get-FileHash -Algorithm SHA256 .\sample.bin, "$env:USERPROFILE\Downloads\sample.bin"
+   ```
+
+5. Reload the share link and confirm it refuses a second download (`share_limit_reached`), or create a
+   second link, click **Revoke**, and confirm opening it shows **This link has been revoked**.
+
+### 2. Same-Wi-Fi and LAN testing (another phone or laptop on the same network)
+
+To let another device on the same trusted Wi-Fi or LAN open a share link, two things must change
+together: **bind** the frontend dev server to `0.0.0.0` (while keeping the API on `127.0.0.1:8000`
+behind Vite's `/api` proxy), and set `PUBLIC_APP_URL` to your host's LAN IPv4 address (never
+`0.0.0.0`).
+
+1. Find your computer's LAN IPv4 address in PowerShell:
+
+   ```powershell
+   Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.IPAddress -notlike '169.254.*' } | Select-Object InterfaceAlias, IPAddress
+   ```
+
+   Suppose the address is `192.168.1.42`.
+2. In `.env`, set:
+
+   ```text
+   PUBLIC_APP_URL=http://192.168.1.42:5173
+   ```
+
+   Leave `CORS_ORIGINS` empty because Vite proxies `/api` on the same origin (`192.168.1.42:5173`).
+3. Allow inbound TCP `5173` on your **Private** Windows Defender Firewall profile (remove the rule
+   when you finish testing):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "CipherForge LAN Dev 5173" -Direction Inbound -Protocol TCP -LocalPort 5173 -Profile Private -Action Allow
+   ```
+
+4. Keep Terminal 1 (`uvicorn`) on `127.0.0.1:8000` (so the API stays behind the proxy), and start
+   Terminal 2 (`frontend`) bound to all interfaces:
+
+   ```powershell
+   $env:VITE_DEV_HOST = "0.0.0.0"
+   npm.cmd run dev
+   ```
+
+5. Upload a file on <http://192.168.1.42:5173/files> and create a link. Confirm the badge says
+   **Local-network link** and the URL is `http://192.168.1.42:5173/share/<token>`.
+6. Open that link from a phone or second laptop on the **same Wi-Fi**, verify the download (and
+   compare `Get-FileHash -Algorithm SHA256` on a second Windows host), then test revocation.
+7. Warning: `AUTH_MODE=dev` grants dashboard access without sign-in to anyone who can reach port
+   `5173` on that LAN. Use this only on a trusted private network, and stop the server / remove the
+   firewall rule (`Remove-NetFirewallRule -DisplayName "CipherForge LAN Dev 5173"`) afterwards.
+
+### 3. Public HTTPS deployment
+
+For recipients on other networks (cellular data, home internet, remote offices), deploy behind a
+TLS-terminating reverse proxy on a real domain with `ENVIRONMENT=production` and
+`PUBLIC_APP_URL=https://files.example.com`. Full reverse-proxy configs (`infra/proxy/Caddyfile` and
+`infra/proxy/nginx-tls.conf`), DNS, firewall, and external verification steps are in
+[Public HTTPS deployment for share links](deployment.md#public-https-deployment-for-share-links).
+
+### 4. Temporary HTTPS tunnels (optional manual testing only)
+
+If you need a quick temporary HTTPS URL for testing from a phone on cellular data without setting up a
+public server, you may manually run an external tunnel such as Cloudflare Tunnel (`cloudflared tunnel
+--url http://127.0.0.1:5173`) or Tailscale Funnel (`tailscale funnel 5173`) and set `PUBLIC_APP_URL`
+to the tunnel's exact `https://...` origin, then restart the API.
+
+- CipherForge **never** starts a tunnel automatically.
+- **Never** leave `AUTH_MODE=dev` exposed on a public tunnel: anyone who discovers the tunnel URL can
+  open the dashboard without signing in. Protect the dashboard origin (for example with Cloudflare
+  Access) or shut the tunnel down immediately after your test.
+- Free ephemeral tunnel hostnames change on every restart, invalidating previously generated share
+  links; use a real domain and reverse proxy for lasting links.
 
 ## Live capture prerequisites (optional)
 
@@ -1079,6 +1187,7 @@ index points to the group that holds each problem:
 | `500 internal_error` when you upload a file or create a link (the encryption or the record failed) | [Encrypted file sharing](#encrypted-file-sharing) |
 | `file_unavailable`: the file failed its authentication-tag (integrity) check | [Encrypted file sharing](#encrypted-file-sharing) |
 | `share_expired`, `share_revoked` or `share_limit_reached` | [Encrypted file sharing](#encrypted-file-sharing) |
+| Generated share link shows `localhost`/`127.0.0.1`, port `8000`, wrong scheme (`http://`), or fails from another device/network (`share_url_misconfigured`, CORS, TLS, password) | [Encrypted file sharing](#encrypted-file-sharing) |
 
 ### While installing
 
@@ -1208,6 +1317,16 @@ quotes that the Files page shows or says is the dashboard's own wording, which d
 | HTTP 410 `share_revoked`: "This link has been revoked." A person who opens the link sees **This link has been revoked**. | The owner turned the link off. A link that is both revoked and expired reports `share_revoked`, because that check comes first. | The owner creates a new link if the person should still have access. |
 | HTTP 410 `share_limit_reached`: "This link has reached its download limit." A person who opens the link sees **This link has reached its download limit**. | Every download the link allowed has been used. A new link allows one download unless the owner asks for more (the form starts at 1), so a link that was opened once to test it may already be used up. A download counts only after the file has been decrypted and checked, so a failed attempt does not use one up. | The owner creates a new link with a higher limit, up to `MAX_SHARE_DOWNLOADS` (default 100). |
 | HTTP 404 `share_not_found`: "This link does not exist." A person who opens the link sees **This link does not work**. | The link was copied incompletely, it never existed, or its file was deleted (deleting a file removes its links). A cut-off link gets the same answer as one that never existed. | Ask the owner for the whole link, or for a new one. |
+| Generated link still contains `localhost` or `127.0.0.1` and displays **Local-only link**. | `PUBLIC_APP_URL` is unset (so development mode defaults to `http://127.0.0.1:5173`) or is still set to a loopback address, or you edited `.env` without restarting the API. | Set `PUBLIC_APP_URL` to your LAN origin (for example `http://192.168.1.42:5173`) or public HTTPS origin (for example `https://files.example.com`) and restart the API. Verify `GET /api/v1/files/status` returns the new `public_app_url`. |
+| API refuses to start with `PUBLIC_APP_URL: wildcard bind address (0.0.0.0 / ::) is not a valid public URL`, or you want to share a `0.0.0.0` link. | `0.0.0.0` and `::` are server listen addresses, never routable browser URLs. CipherForge rejects them at startup and in share-URL generation. | Bind the server to `0.0.0.0` (`VITE_DEV_HOST=0.0.0.0`), but set `PUBLIC_APP_URL` to the machine's real LAN IP or public domain name. |
+| Generated link uses the backend port (`:8000`, such as `http://127.0.0.1:8000/share/...`) and opening it shows 404 JSON instead of the Share page. | `PUBLIC_APP_URL` was pointed at the FastAPI port instead of the browser/frontend origin (Vite `:5173`, Docker nginx `:3000`, or HTTPS proxy `:443`). | Point `PUBLIC_APP_URL` at the **frontend** origin (`http://127.0.0.1:5173`, `http://localhost:3000`, or `https://files.example.com`), keep `INTERNAL_API_URL` for internal backend traffic, and restart the API. |
+| Share link works on the host computer, but times out or says "Connection refused" on a phone or second laptop on the same Wi-Fi. | The frontend dev server is still bound to `127.0.0.1` only, the Windows/Linux firewall blocks inbound port `5173`/`3000`, or Wi-Fi client isolation is enabled on the router/guest network. | Start Vite with `$env:VITE_DEV_HOST = "0.0.0.0"`, set `PUBLIC_APP_URL=http://<LAN-IP>:5173`, allow inbound TCP `5173` on the Private firewall profile, and make sure both devices are on a non-isolated LAN. See [Same-Wi-Fi and LAN testing](#2-same-wi-fi-and-lan-testing-another-phone-or-laptop-on-the-same-network). |
+| Share link works on your home Wi-Fi/LAN, but fails from cellular data or an outside network. | Private RFC 1918 addresses (`192.168.x.x`, `10.x.x.x`, `172.16-31.x.x`) are not routable on the public internet, or port `443`/DNS is not configured. | Deploy behind a public HTTPS reverse proxy on a real domain (`PUBLIC_APP_URL=https://files.example.com`) with DNS A/AAAA and inbound TCP `443` open. See [Public HTTPS deployment for share links](deployment.md#public-https-deployment-for-share-links). |
+| Browser console reports a **CORS** error when opening `/share/<token>` or clicking **Download**. | The frontend and API are on different origins (for example `https://files.example.com` calling `https://api.example.com`) and `CORS_ORIGINS` does not include the exact frontend origin, or `CORS_ORIGINS` includes a trailing slash or wrong scheme. | Prefer a same-origin reverse proxy (see `infra/proxy/Caddyfile` and `infra/proxy/nginx-tls.conf`) with `CORS_ORIGINS` empty. For split origins, add the exact frontend origin (for example `https://files.example.com`) to `CORS_ORIGINS` and restart the API. |
+| Browser shows a TLS / **certificate error** (`ERR_CERT_AUTHORITY_INVALID`, `ERR_CERT_COMMON_NAME_INVALID`, or expired cert). | The reverse proxy is serving a self-signed certificate, a certificate for the wrong hostname, an expired certificate, or port `80` was blocked so ACME renewal failed. | Use a valid CA-issued certificate (such as Let's Encrypt via `infra/proxy/Caddyfile`) matching the exact hostname in `PUBLIC_APP_URL`, ensure DNS resolves to the proxy, and keep TCP `80` open for ACME HTTP-01 challenges (or use DNS-01). |
+| Backend generates `http://` links behind an HTTPS proxy, or refuses share creation with HTTP 503 `share_url_misconfigured`. | `PUBLIC_APP_URL` is set to `http://...` (or missing) instead of `https://...`. CipherForge intentionally ignores `X-Forwarded-Proto` for link generation and fails closed in `ENVIRONMENT=production`. | Set `PUBLIC_APP_URL=https://<your-domain>` (and `PUBLIC_API_URL` if split) in `.env` / your deployment environment and restart the API. |
+| The public `/share/<token>` page loads, but fetching link details or clicking **Download** fails (`Could not reach the API`, `404`, `502`, or `413`). | The reverse proxy serves the SPA HTML but does not forward `/api/v1/shares/...` to the backend, the backend container/process is stopped, `VITE_PUBLIC_API_URL` points at an unreachable host (such as `127.0.0.1`), or a proxy body/buffering rule blocks the request. | Proxy `/api/` to the backend (check `infra/proxy/Caddyfile`, `infra/proxy/nginx-tls.conf`, and `frontend/nginx.conf`), confirm the backend answers `/health`, rebuild the frontend without a localhost `VITE_PUBLIC_API_URL`, and inspect proxy error logs. |
+| Share token is valid, but entering the password answers HTTP 403 `invalid_password` ("That password did not work.") or HTTP 429 `too_many_attempts` ("Too many wrong passwords..."). | The password was mistyped (leading/trailing spaces or wrong case), or 5 wrong guesses within 15 minutes exhausted `SHARE_PASSWORD_ATTEMPT_LIMIT` for this link or client network (behind a misconfigured proxy without `real_ip` / `FORWARDED_ALLOW_IPS`, all visitors share one budget). | Confirm the exact password with the owner over a separate channel. If `too_many_attempts` triggered, wait for the `Retry-After` window (even a correct password is refused until it clears), and check `FORWARDED_ALLOW_IPS` / `real_ip` behind proxies. |
 
 ### Free a port or use another one
 

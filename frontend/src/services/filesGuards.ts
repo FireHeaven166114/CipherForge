@@ -1,6 +1,7 @@
 import {
   FILE_STATES,
   SHARE_STATUSES,
+  SHARE_URL_SCOPES,
   type ActivityItem,
   type ActivityList,
   type FileFeatureStatus,
@@ -22,6 +23,11 @@ import {
 
 const isShareStatus = isOneOf(SHARE_STATUSES);
 const isFileState = isOneOf(FILE_STATES);
+const isShareUrlScope = isOneOf(SHARE_URL_SCOPES);
+
+function isNullableShareUrlScope(value: unknown): value is FileFeatureStatus["share_url_scope"] {
+  return value === null || isShareUrlScope(value);
+}
 
 export function isFileFeatureStatus(value: unknown): value is FileFeatureStatus {
   return (
@@ -32,7 +38,11 @@ export function isFileFeatureStatus(value: unknown): value is FileFeatureStatus 
     isCount(value.max_share_expiry_hours) &&
     isCount(value.max_share_downloads) &&
     isCount(value.min_password_length) &&
-    isCount(value.max_password_length)
+    isCount(value.max_password_length) &&
+    isNullableString(value.public_app_url) &&
+    isNullableShareUrlScope(value.share_url_scope) &&
+    isNullableString(value.share_url_host) &&
+    isNullableString(value.share_creation_blocked_reason)
   );
 }
 
@@ -77,7 +87,13 @@ export function isFileList(value: unknown): value is FileList {
 
 export function isShareCreated(value: unknown): value is ShareCreated {
   return (
-    isRecord(value) && isShare(value.share) && isString(value.token) && isString(value.path)
+    isRecord(value) &&
+    isShare(value.share) &&
+    isString(value.token) &&
+    isString(value.path) &&
+    isString(value.url) &&
+    isShareUrlScope(value.reachability) &&
+    isString(value.host)
   );
 }
 

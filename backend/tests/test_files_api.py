@@ -126,6 +126,10 @@ def test_status_reports_whether_the_feature_is_configured_and_its_limits(
         "max_share_downloads": 7,
         "min_password_length": 8,
         "max_password_length": 128,
+        "public_app_url": "http://127.0.0.1:5173",
+        "share_url_scope": "local",
+        "share_url_host": "127.0.0.1:5173",
+        "share_creation_blocked_reason": None,
     }
 
 
@@ -493,9 +497,12 @@ def test_a_new_link_has_the_documented_shape_and_defaults(make_api: ApiFactory) 
 
     assert response.status_code == 201
     body = response.json()
-    assert set(body) == {"share", "token", "path"}
+    assert set(body) == {"share", "token", "path", "url", "reachability", "host"}
     assert TOKEN_FORMAT.fullmatch(body["token"])
     assert body["path"] == f"/share/{body['token']}"
+    assert body["url"] == f"http://127.0.0.1:5173/share/{body['token']}"
+    assert body["reachability"] == "local"
+    assert body["host"] == "127.0.0.1:5173"
     share = body["share"]
     assert set(share) == SHARE_FIELDS
     assert share["file_id"] == file_id

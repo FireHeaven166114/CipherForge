@@ -27,6 +27,14 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
 from app import __version__
+from app.core.public_urls import (
+    PublicUrlError,
+    ValidatedPublicUrl,
+    validate_cors_origin,
+    validate_internal_api_url,
+    validate_public_api_url,
+    validate_public_app_url,
+)
 from app.security.roles import Role
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -93,6 +101,15 @@ class Settings(BaseSettings):
     entra_audience: str | None = None
 
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    # Canonical browser origin used for recipient share links (<PUBLIC_APP_URL>/share/<token>).
+    # Blank in development/test resolves to http://127.0.0.1:5173 (local-only); required and must
+    # be a public https:// URL when ENVIRONMENT=production.
+    public_app_url: str | None = None
+    # Optional public API origin when the API is hosted on a separate origin from the frontend.
+    public_api_url: str | None = None
+    # Optional internal API URL (e.g. http://backend:8000). Never placed in share links.
+    internal_api_url: str | None = None
 
     # Threat-intelligence providers. A missing key disables that provider; it is reported
     # as "not configured" rather than failing the lookup.
@@ -298,6 +315,14 @@ class Settings(BaseSettings):
             raise ValueError("wildcard origins are not allowed")
         return [origin.rstrip("/") for origin in value]
 
+    @field_validator("public_app_url", "public_api_url", "internal_api_url", mode="after")
+    @classmethod
+    def _blank_url_is_unset(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
     @field_validator("entra_tenant_id", "entra_client_id", mode="after")
     @classmethod
     def _validate_guid(cls, value: str | None) -> str | None:
@@ -334,7 +359,48 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL still contains a CHANGE_ME placeholder")
         if self.default_share_expiry_hours > self.max_share_expiry_hours:
             raise ValueError("DEFAULT_SHARE_EXPIRY_HOURS must not exceed MAX_SHARE_EXPIRY_HOURS")
+
+        try:
+            validated_app = validate_public_app_url(
+                self.public_app_url, environment=self.environment
+            )
+        except PublicUrlError as exc:
+            raise ValueError(f"PUBLIC_APP_URL: {exc}") from None
+        if self.public_app_url is not None:
+            self.public_app_url = validated_app.url
+
+        try:
+            validated_api = validate_public_api_url(
+                self.public_api_url, environment=self.environment
+            )
+        except PublicUrlError as exc:
+            raise ValueError(f"PUBLIC_API_URL: {exc}") from None
+        if validated_api is not None:
+            self.public_api_url = validated_api.url
+
+        try:
+            validated_internal = validate_internal_api_url(self.internal_api_url)
+        except PublicUrlError as exc:
+            raise ValueError(f"INTERNAL_API_URL: {exc}") from None
+        if validated_internal is not None:
+            self.internal_api_url = validated_internal.url
+
+        if self.cors_origins:
+            normalised_origins: list[str] = []
+            for origin in self.cors_origins:
+                try:
+                    normalised_origins.append(
+                        validate_cors_origin(origin, environment=self.environment)
+                    )
+                except PublicUrlError as exc:
+                    raise ValueError(f"CORS_ORIGINS: {exc}") from None
+            self.cors_origins = normalised_origins
         return self
+
+    @property
+    def resolved_public_app_url(self) -> ValidatedPublicUrl:
+        """Validated canonical public app URL, falling back to local dev when unset outside prod."""
+        return validate_public_app_url(self.public_app_url, environment=self.environment)
 
     @property
     def database_backend(self) -> str:

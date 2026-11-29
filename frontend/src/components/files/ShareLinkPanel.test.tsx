@@ -119,4 +119,70 @@ describe("ShareLinkPanel", () => {
 
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+
+  it("labels a local-only link with a warning that another device cannot open it", () => {
+    const localLink = `http://127.0.0.1:5173/share/${SHARE_TOKEN}`;
+    render(
+      <ShareLinkPanel
+        link={localLink}
+        reachability="local"
+        host="127.0.0.1:5173"
+        share={makeShare()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("region", { name: "Your new share link" });
+
+    expect(within(panel).getByText("Local-only link")).toBeInTheDocument();
+    expect(panel).toHaveTextContent(
+      "This link points to this computer and will not work on another device. Configure PUBLIC_APP_URL before sharing.",
+    );
+    expect(within(panel).getByText("127.0.0.1:5173")).toBeInTheDocument();
+  });
+
+  it("labels a LAN link with a local-network warning and target host", () => {
+    const lanLink = `http://192.168.1.25:5173/share/${SHARE_TOKEN}`;
+    render(
+      <ShareLinkPanel
+        link={lanLink}
+        reachability="lan"
+        host="192.168.1.25:5173"
+        share={makeShare()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("region", { name: "Your new share link" });
+
+    expect(within(panel).getByText("Local-network link")).toBeInTheDocument();
+    expect(panel).toHaveTextContent(
+      "This link can normally be opened only by devices connected to the same network or VPN.",
+    );
+    expect(within(panel).getByText("192.168.1.25:5173")).toBeInTheDocument();
+  });
+
+  it("labels a public HTTPS link and copies the exact public URL rather than localhost", async () => {
+    const user = userEvent.setup();
+    const writeText = stubClipboard();
+    const publicLink = `https://cipherforge.example.com/share/${SHARE_TOKEN}`;
+    render(
+      <ShareLinkPanel
+        link={publicLink}
+        reachability="public_https"
+        host="cipherforge.example.com"
+        share={makeShare()}
+        onDismiss={vi.fn()}
+      />,
+    );
+    const panel = screen.getByRole("region", { name: "Your new share link" });
+
+    expect(within(panel).getByText("Public HTTPS link")).toBeInTheDocument();
+    expect(panel).toHaveTextContent(
+      "This link can be opened from the internet while the CipherForge deployment is online and reachable.",
+    );
+    expect(within(panel).getByText("cipherforge.example.com")).toBeInTheDocument();
+    expect(within(panel).getByLabelText("Share link")).toHaveValue(publicLink);
+
+    await user.click(within(panel).getByRole("button", { name: "Copy link" }));
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(publicLink);
+  });
 });

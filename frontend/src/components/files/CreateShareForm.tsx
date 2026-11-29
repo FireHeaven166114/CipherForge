@@ -1,5 +1,6 @@
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 
+import { SHARE_REACHABILITY_COPY } from "../../features/files/link";
 import {
   type ShareField,
   defaultShareValues,
@@ -150,7 +151,14 @@ export default function CreateShareForm({ fileId, status, blockedReason, onCreat
         Each link has its own expiry, download limit and optional password. The link is shown once,
         right after you make it.
       </p>
-      {blockedReason !== null ? <p className="text-warn">{blockedReason}</p> : null}
+      {blockedReason !== null ? (
+        <p className="text-warn">{blockedReason}</p>
+      ) : status.share_url_scope !== null && status.share_url_host !== null ? (
+        <p className="text-xs text-ink-200">
+          Links will target <span className="font-mono text-ink-50">{status.share_url_host}</span>{" "}
+          ({SHARE_REACHABILITY_COPY[status.share_url_scope].label.toLowerCase()}).
+        </p>
+      ) : null}
 
       <fieldset disabled={blockedReason !== null} className="min-w-0 space-y-4">
         <legend className="sr-only">New link</legend>

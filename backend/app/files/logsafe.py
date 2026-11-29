@@ -26,6 +26,8 @@ class ShareTokenFilter(logging.Filter):
         path = getattr(record, "path", None)
         if isinstance(path, str):
             record.path = mask_share_tokens(path)
+        if isinstance(record.msg, str):
+            record.msg = mask_share_tokens(record.msg)
         if isinstance(record.args, tuple):
             record.args = tuple(
                 mask_share_tokens(arg) if isinstance(arg, str) else arg for arg in record.args

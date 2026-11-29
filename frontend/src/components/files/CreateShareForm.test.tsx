@@ -289,4 +289,54 @@ describe("CreateShareForm", () => {
     expect(vault.changes()).toEqual([]);
     expect(onCreated).not.toHaveBeenCalled();
   });
+
+  it("shows the configured target host reachability summary for local, LAN, and public HTTPS modes", () => {
+    const { rerender } = render(
+      <CreateShareForm
+        fileId={FILE_ID}
+        status={makeFileStatus({ share_url_scope: "local", share_url_host: "127.0.0.1:5173" })}
+        blockedReason={null}
+        onCreated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/local-only link/i)).toBeInTheDocument();
+    expect(screen.getByText("127.0.0.1:5173")).toBeInTheDocument();
+
+    rerender(
+      <CreateShareForm
+        fileId={FILE_ID}
+        status={makeFileStatus({ share_url_scope: "lan", share_url_host: "192.168.1.25:5173" })}
+        blockedReason={null}
+        onCreated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/local-network link/i)).toBeInTheDocument();
+    expect(screen.getByText("192.168.1.25:5173")).toBeInTheDocument();
+
+    rerender(
+      <CreateShareForm
+        fileId={FILE_ID}
+        status={makeFileStatus({ share_url_scope: "public_https", share_url_host: "cipherforge.example.com" })}
+        blockedReason={null}
+        onCreated={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/public https link/i)).toBeInTheDocument();
+    expect(screen.getByText("cipherforge.example.com")).toBeInTheDocument();
+  });
+
+  it("surfaces a clear production configuration failure when the backend returns share_url_misconfigured", async () => {
+    serveVault({
+      override: ({ method, path }) =>
+        isCreate(method, path) ? failure(503, "share_url_misconfigured") : undefined,
+    });
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(createButton());
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The link could not be created");
+    expect(alert).toHaveTextContent("PUBLIC_APP_URL");
+  });
 });
