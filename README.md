@@ -140,59 +140,79 @@ that no provider knows is shown without a score, not as clean.
 
 ## Application Screenshots
 
-The screenshots below were captured from the live running CipherForge application at `1440 × 900`
-in a local development environment with timestamps displayed in Indian Standard Time (IST). No
-real API keys, credentials, or active share tokens are included.
+These screenshots were captured from the real, running CipherForge application (version 0.5.0,
+30 November 2026) at `1440 × 900`, with every time shown in Indian Standard Time (IST). They are not
+mock-ups, and nothing in them was edited.
+
+*How they were made.* They come from a freshly created, throwaway local instance with its own
+temporary database and encrypted-file storage, so no personal lookups or files appear. The
+VirusTotal and ThreatFox answers are real responses from the live services, fetched by the backend
+for safe public test indicators (`8.8.8.8`, `1.1.1.1`, `example.com` and the SHA-256 of the harmless
+EICAR antivirus test file). The network traffic is a synthetic capture file, the shared file is a
+harmless text file made for this purpose, and no API key, password or usable share link is shown. See
+[External Threat-Intelligence Configuration](#external-threat-intelligence-configuration) to
+configure the providers yourself.
 
 ### Security Dashboard
 
-CipherForge presents threat-intelligence activity, provider health, risk posture, and recent
-security findings from one console interface.
+The Overview screen summarises what has been investigated: headline tiles, the Threat pulse chart,
+the Risk posture breakdown and the countries that providers report. The single Critical indicator
+here is the EICAR test-file hash, which security vendors flag on purpose.
 
-![CipherForge Security Dashboard showing overview metrics, threat pulse, risk posture, and recent findings](docs/images/cipherforge-dashboard.png)
+![CipherForge Overview dashboard with headline tiles, the Threat pulse chart, the Risk posture panel and provider-reported countries](docs/images/cipherforge-dashboard.png)
 
 ### Threat-Intelligence Investigation
 
-Analysts submit supported indicators (such as the public test IPv4 address `8.8.8.8`) and review
-the combined risk score, confidence, and transparent score breakdown without exposing provider
-credentials to the browser.
+Analysts enter a supported indicator (here the public test address `8.8.8.8`) and read CipherForge's
+combined assessment: a risk score, a classification and a confidence value. The browser only talks to
+the CipherForge backend; the backend queries the providers.
 
-![CipherForge Threat-Intelligence Investigation screen showing live lookup results and score breakdown for 8.8.8.8](docs/images/cipherforge-threat-investigation.png)
+![CipherForge Investigate screen showing the indicator scanner with 8.8.8.8 and the CipherForge assessment with its risk score, classification and confidence](docs/images/cipherforge-threat-investigation.png)
 
 ### VirusTotal and ThreatFox Results
 
-CipherForge performs backend-only lookups against VirusTotal API v3 (`x-apikey`) and ThreatFox
-API v1 (`Auth-Key`). Each provider is displayed separately because their scoring and response
-models differ. Here, VirusTotal returns its live engine summary for `8.8.8.8` while ThreatFox
-returns a genuine no-match (`No record`) response.
+Lookups against VirusTotal and ThreatFox are made only by the backend. Each provider is shown on its
+own card, with its own status, freshness and evidence, because their scoring and response models
+differ. Here VirusTotal answered for `8.8.8.8`, while ThreatFox returned a genuine **Not found / No
+data** answer. That means ThreatFox has no current record, which is not proof that the indicator is
+safe.
 
-![CipherForge provider results displaying VirusTotal engine detections alongside ThreatFox no-record output for 8.8.8.8](docs/images/cipherforge-provider-results.png)
+![CipherForge provider answers: the VirusTotal card and the ThreatFox card side by side for 8.8.8.8, ThreatFox reporting not found](docs/images/cipherforge-provider-results.png)
 
 ### Network Monitoring
 
-CipherForge parses uploaded capture files or live traffic metadata into flows and evaluates
-built-in detection rules without storing packet payloads. *Source note: this screenshot shows an
-offline synthetic test PCAP fixture (`cipherforge-demo-scan.pcap`) built with RFC 5737
-documentation IP addresses (`198.51.100.x` / `203.0.113.x`), not live network capture.*
+CipherForge groups packets into flows and applies its detection rules, keeping only addresses, ports,
+protocols, sizes and times, never packet contents. *Source: these two screenshots show an offline
+analysis of a synthetic capture file (`cipherforge-demo-scan.pcap`, 62 packets) built only from the
+documentation addresses `198.51.100.x` and `203.0.113.x` (RFC 5737). It is not a live capture and no
+real traffic is shown.* The session history and summary report 42 flows and 1 alert.
 
-![CipherForge Network Monitoring session summary for a synthetic RFC 5737 PCAP fixture showing 62 packets, 42 flows, 1 alert (NET-001), and IST capture timestamps](docs/images/cipherforge-network-monitoring.png)
+![CipherForge Network screen: the session history and the completed session summary for a synthetic capture file, with 62 packets, 42 flows and 1 alert](docs/images/cipherforge-network-monitoring.png)
+
+The same session further down, with the protocol distribution, the top talkers and the alert that the
+port-scan rule (`NET-001`) raised, including the evidence behind it:
+
+![CipherForge Network screen: protocol distribution, top source and destination addresses, and a medium-severity port scan alert for a synthetic capture file](docs/images/cipherforge-network-alerts.png)
 
 ### Encrypted File Sharing
 
-Uploaded files are encrypted server-side with AES-256-GCM under per-file keys wrapped by the local
-master key. This example uses a harmless synthetic documentation text file
-(`cipherforge-sample-advisory.txt`).
+Uploaded files are encrypted on the server with AES-256-GCM, each under its own key, before anything
+is stored. This example uploads a harmless text file made for this documentation
+(`cipherforge-sample-advisory.txt`, 252 bytes), and the vault lists it as encrypted and ready to
+share.
 
-![CipherForge Encrypted File Sharing screen showing AES-256-GCM upload confirmation and encrypted file inventory](docs/images/cipherforge-encrypted-file-sharing.png)
+![CipherForge Files screen: the upload panel, the confirmation that the file is encrypted and stored, and the vault listing the file](docs/images/cipherforge-encrypted-file-sharing.png)
 
 ### Secure Share-Link Creation
 
-Each generated share link is displayed once with configurable expiry, download limits, and
-optional password protection. *Environment & redaction note: the URL shown uses `127.0.0.1:5173`
-from a local-development environment (not publicly accessible), and the raw one-time share token
-has been redacted and revoked.*
+A new share link is shown exactly once, together with its expiry, download limit and whether it needs
+a password. The panel keeps CipherForge's warning that the link cannot be shown again, and labels
+the link by reach: this one is **local-only** (`127.0.0.1:5173`, a local-development address that
+works only on this machine and is not publicly accessible). *Redaction note: the token in the
+link was replaced with a placeholder before the screenshot was taken, and the link was revoked
+immediately afterwards (the server now answers `410 share_revoked`).*
 
-![CipherForge share-link creation result showing the one-time link warning, local-only indicator, and redacted token placeholder](docs/images/cipherforge-share-link.png)
+![CipherForge share-link result: the one-time warning, the local-only reachability label, the link with its token redacted, and its expiry, download limit and password settings](docs/images/cipherforge-share-link.png)
 
 ## Words you will see
 
