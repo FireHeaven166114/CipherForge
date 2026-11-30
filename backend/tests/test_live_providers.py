@@ -37,7 +37,7 @@ pytestmark = [
 # once, here, when live tests are enabled.
 _FILE_VALUES = dotenv_values(REPO_ROOT / ".env") if ENABLED else {}
 _KEYS = {
-    name: os.environ.get(name) or _FILE_VALUES.get(name)
+    name: (os.environ.get(name) or _FILE_VALUES.get(name) or "").strip() or None
     for name in (
         "ABUSEIPDB_API_KEY",
         "OTX_API_KEY",

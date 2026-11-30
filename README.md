@@ -39,25 +39,27 @@ installation with no keys), and every time in them is in IST.*
 ## Contents
 
 1. [What is CipherForge?](#what-is-cipherforge)
-2. [Words you will see](#words-you-will-see)
-3. [How it works](#how-it-works): [the big picture](#the-big-picture),
+2. [Application Screenshots](#application-screenshots)
+3. [Words you will see](#words-you-will-see)
+4. [How it works](#how-it-works): [the big picture](#the-big-picture),
    [one investigation, step by step](#what-happens-when-you-investigate-something),
    [how the score is made](#how-the-score-is-made),
    [what happens when you delete an indicator](#what-happens-when-you-delete-an-indicator),
    [what is built and what is planned](#what-is-built-and-what-is-planned)
-4. [What you need before you start](#what-you-need-before-you-start)
-5. [Get it running](#get-it-running): [try it without API keys](#try-it-without-api-keys),
+5. [What you need before you start](#what-you-need-before-you-start)
+6. [Get it running](#get-it-running): [try it without API keys](#try-it-without-api-keys),
    [run the real application](#run-the-real-application),
    [run everything in Docker](#run-everything-in-docker)
-6. [Using the dashboard](#using-the-dashboard)
-7. [Using the API directly](#using-the-api-directly)
-8. [Settings](#settings)
-9. [Tests and quality checks](#tests-and-quality-checks)
-10. [Project layout](#project-layout)
-11. [Security in plain words](#security-in-plain-words)
-12. [Limitations](#limitations)
-13. [More documentation](#more-documentation)
-14. [Map data](#map-data), [Credits](#credits) and [Licence](#licence)
+7. [Using the dashboard](#using-the-dashboard)
+8. [Using the API directly](#using-the-api-directly)
+9. [Settings](#settings)
+10. [External Threat-Intelligence Configuration](#external-threat-intelligence-configuration)
+11. [Tests and quality checks](#tests-and-quality-checks)
+12. [Project layout](#project-layout)
+13. [Security in plain words](#security-in-plain-words)
+14. [Limitations](#limitations)
+15. [More documentation](#more-documentation)
+16. [Map data](#map-data), [Credits](#credits) and [Licence](#licence)
 
 Full setup instructions, environment variables and troubleshooting live in
 **[docs/setup.md](docs/setup.md)**; the full dashboard walkthrough lives in
@@ -135,6 +137,62 @@ If no provider can answer (for example because no API key is set), CipherForge s
 **Not assessed**. It never shows "0, all clear". Nothing was checked, so nothing can be said. You
 will see this wording all over the dashboard. The same rule holds in the network module: an address
 that no provider knows is shown without a score, not as clean.
+
+## Application Screenshots
+
+The screenshots below were captured from the live running CipherForge application at `1440 × 900`
+in a local development environment with timestamps displayed in Indian Standard Time (IST). No
+real API keys, credentials, or active share tokens are included.
+
+### Security Dashboard
+
+CipherForge presents threat-intelligence activity, provider health, risk posture, and recent
+security findings from one console interface.
+
+![CipherForge Security Dashboard showing overview metrics, threat pulse, risk posture, and recent findings](docs/images/cipherforge-dashboard.png)
+
+### Threat-Intelligence Investigation
+
+Analysts submit supported indicators (such as the public test IPv4 address `8.8.8.8`) and review
+the combined risk score, confidence, and transparent score breakdown without exposing provider
+credentials to the browser.
+
+![CipherForge Threat-Intelligence Investigation screen showing live lookup results and score breakdown for 8.8.8.8](docs/images/cipherforge-threat-investigation.png)
+
+### VirusTotal and ThreatFox Results
+
+CipherForge performs backend-only lookups against VirusTotal API v3 (`x-apikey`) and ThreatFox
+API v1 (`Auth-Key`). Each provider is displayed separately because their scoring and response
+models differ. Here, VirusTotal returns its live engine summary for `8.8.8.8` while ThreatFox
+returns a genuine no-match (`No record`) response.
+
+![CipherForge provider results displaying VirusTotal engine detections alongside ThreatFox no-record output for 8.8.8.8](docs/images/cipherforge-provider-results.png)
+
+### Network Monitoring
+
+CipherForge parses uploaded capture files or live traffic metadata into flows and evaluates
+built-in detection rules without storing packet payloads. *Source note: this screenshot shows an
+offline synthetic test PCAP fixture (`cipherforge-demo-scan.pcap`) built with RFC 5737
+documentation IP addresses (`198.51.100.x` / `203.0.113.x`), not live network capture.*
+
+![CipherForge Network Monitoring session summary for a synthetic RFC 5737 PCAP fixture showing 62 packets, 42 flows, 1 alert (NET-001), and IST capture timestamps](docs/images/cipherforge-network-monitoring.png)
+
+### Encrypted File Sharing
+
+Uploaded files are encrypted server-side with AES-256-GCM under per-file keys wrapped by the local
+master key. This example uses a harmless synthetic documentation text file
+(`cipherforge-sample-advisory.txt`).
+
+![CipherForge Encrypted File Sharing screen showing AES-256-GCM upload confirmation and encrypted file inventory](docs/images/cipherforge-encrypted-file-sharing.png)
+
+### Secure Share-Link Creation
+
+Each generated share link is displayed once with configurable expiry, download limits, and
+optional password protection. *Environment & redaction note: the URL shown uses `127.0.0.1:5173`
+from a local-development environment (not publicly accessible), and the raw one-time share token
+has been redacted and revoked.*
+
+![CipherForge share-link creation result showing the one-time link warning, local-only indicator, and redacted token placeholder](docs/images/cipherforge-share-link.png)
 
 ## Words you will see
 
@@ -594,6 +652,122 @@ settings — is in
 symptom-by-symptom table in
 [docs/setup.md, Common setup problems](docs/setup.md#common-setup-problems) covers installation,
 startup and dashboard issues, including freeing or changing a port.
+
+## External Threat-Intelligence Configuration
+
+CipherForge integrates with the **VirusTotal** and **ThreatFox** APIs for IOC enrichment. The
+integrations are implemented and configured through backend environment variables. Users must supply
+their own valid API credentials locally. API credentials are never included in the repository or
+exposed to the frontend.
+
+### Required variables and local environment-file path
+
+Store your personal credentials only in the git-ignored `.env` file at the **project root** (for
+example, `C:\Users\t-saffan\cipherforge\.env` on Windows or `<repo-root>/.env` on macOS/Linux).
+Copy `.env.example` to `.env` if it does not already exist, then add your keys locally:
+
+```env
+VIRUSTOTAL_API_KEY=
+THREATFOX_API_KEY=
+```
+
+- **VirusTotal (`VIRUSTOTAL_API_KEY`):** Create or sign in to a VirusTotal account and retrieve your
+  API key from <https://www.virustotal.com/gui/my-apikey>. CipherForge sends read-only API v3
+  requests (`GET https://www.virustotal.com/api/v3/...`) with the `x-apikey` HTTP header and never
+  automatically uploads user files or submits URLs for scanning.
+- **ThreatFox (`THREATFOX_API_KEY`):** Obtain a free abuse.ch `Auth-Key` from
+  <https://auth.abuse.ch/>. CipherForge sends `POST https://threatfox-api.abuse.ch/api/v1/` JSON
+  queries (`search_ioc` / `search_hash`) with the `Auth-Key` HTTP header.
+
+> **Never commit real credentials.** `.env` and `.env.*` (including `backend/.env` and
+> `backend/.env.local`) are excluded in `.gitignore`, while `.env.example` stays tracked with empty
+> placeholders only. Never place API keys in source code, `VITE_*` variables, frontend builds,
+> Docker images, CI workflows, screenshots, or chat messages.
+
+### Backend-only request flow and frontend isolation
+
+All threat-intelligence calls follow a strict server-side flow:
+
+```text
+Browser -> CipherForge backend -> VirusTotal / ThreatFox
+```
+
+- Provider requests are executed exclusively by the FastAPI backend (`backend/app/collectors/`).
+- Credentials are loaded and trimmed through `backend/app/core/config.py` (`SecretStr`), validated on
+  collector initialization, and masked by `backend/app/core/logging_config.py` so no key appears in
+  application logs, exception messages, URLs, or API responses.
+- The frontend never receives either API key, nor its length, prefix, suffix, or fingerprint. The
+  browser receives only safe provider states (`configured` / `not_configured` and lookup statuses
+  such as `ok`, `no_data`, `rate_limited`, `error` with safe reason codes like `auth_failed`,
+  `timeout`, or `unavailable`).
+
+### Restarting the backend after adding credentials
+
+Settings are loaded on startup. After saving `VIRUSTOTAL_API_KEY` and/or `THREATFOX_API_KEY` in
+`.env`, stop the backend (`Ctrl+C`) and start it again:
+
+Windows (PowerShell, from `backend/`):
+
+```powershell
+.\.venv\Scripts\uvicorn.exe app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+macOS or Linux (from `backend/`):
+
+```bash
+.venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+If using Docker Compose from the project root: `docker compose up -d --force-recreate backend`.
+
+### Testing both integrations
+
+CipherForge separates **unit tests**, **mocked integration tests**, and **opt-in live provider
+tests** (live tests are disabled by default so routine runs and CI never call external APIs or spend
+quotas):
+
+Windows (PowerShell, from `backend/`):
+
+```powershell
+# 1. Unit tests (config loading, redaction, VirusTotal/ThreatFox adapters, retries/timeouts)
+.\.venv\Scripts\python.exe -m pytest tests/test_config_expansion.py tests/test_logging.py tests/test_virustotal.py tests/test_threatfox.py tests/test_collector_resilience.py -q
+
+# 2. Mocked integration & frontend-asset protection tests (canned HTTP, real FastAPI app & DB)
+.\.venv\Scripts\python.exe -m pytest tests/test_intel_providers.py tests/test_deployment_files.py -q
+
+# 3. Opt-in live provider tests (uses local .env keys; makes 1 controlled lookup per configured provider)
+$env:CIPHERFORGE_LIVE_TESTS="1"; .\.venv\Scripts\python.exe -m pytest -m live -q -rs
+```
+
+macOS or Linux (from `backend/`):
+
+```bash
+.venv/bin/python -m pytest tests/test_config_expansion.py tests/test_logging.py tests/test_virustotal.py tests/test_threatfox.py tests/test_collector_resilience.py -q
+.venv/bin/python -m pytest tests/test_intel_providers.py tests/test_deployment_files.py -q
+CIPHERFORGE_LIVE_TESTS=1 .venv/bin/python -m pytest -m live -q -rs
+```
+
+### Troubleshooting
+
+| Symptom | Cause & what to do |
+| --- | --- |
+| **Missing credentials (`not_configured`)** | `VIRUSTOTAL_API_KEY` or `THREATFOX_API_KEY` is unset or blank in `.env`, or the backend was not restarted after editing `.env`. CipherForge continues running normally and skips only the unconfigured provider. |
+| **Invalid credentials (`auth_failed`)** | The provider returned HTTP `401`/`403` (or ThreatFox returned an unauthorized `query_status`). Invalid credentials are never retried. Verify you copied the complete key (with no internal spaces or quotes), confirm it is active on VirusTotal or `auth.abuse.ch`, update `.env`, and restart the backend. |
+| **Rate limits (`rate_limited`)** | Provider quota exceeded (HTTP `429`; e.g., VirusTotal's free tier allows 4 requests/minute and 500/day). Wait for the `Retry-After` interval and rely on CipherForge's per-provider response caching (`24h` for VirusTotal, `6h` for ThreatFox) instead of repeated `refresh=true` requests. |
+| **Timeouts (`timeout`)** | The upstream API did not finish within `VIRUSTOTAL_TIMEOUT_SECONDS` / `THREATFOX_TIMEOUT_SECONDS` (default `15s`, including retries). Check outbound HTTPS connectivity and increase the timeout up to `30s` if needed. |
+| **Provider unavailable (`unavailable`)** | Network error or upstream `5xx` outage. Transient `502`/`503`/`504` responses and connection errors are automatically retried up to `*_MAX_RETRIES` (default `2`) within the timeout budget. Retry later once the provider recovers. |
+| **No IOC match (`no_data` / `not_found`)** | Legitimate provider response meaning VirusTotal has no record (`404`) or ThreatFox returned `no_result` (note: ThreatFox expires IOCs older than 6 months). Neither result is proof that an indicator is safe. |
+| **One provider working while the other fails** | Expected fault isolation: providers run concurrently and independently, so an error, timeout, rate limit, or missing key in one provider never removes or blocks the other provider's result. The investigation records a `partial` audit result and keeps all successful provider answers. |
+
+### Provider verification status
+
+CipherForge distinguishes between **integration implemented**, **credential configured locally**,
+**mock-tested**, and **live API verified**:
+
+| Provider | Integration implemented | Credential stored in repository | Local credential required | Mock-tested (unit + integration) | Live verification |
+| --- | --- | --- | --- | --- | --- |
+| **VirusTotal** | Yes | No | Yes (`VIRUSTOTAL_API_KEY` in local `.env`) | Yes (passing) | Verified locally via controlled lookup (`status: ok`) and opt-in live test (`test_virustotal_answers_a_real_lookup`) using user-supplied local credentials |
+| **ThreatFox** | Yes | No | Yes (`THREATFOX_API_KEY` in local `.env`) | Yes (passing) | Verified locally via controlled lookup (`status: no_data`) and opt-in live test (`test_threatfox_answers_a_real_lookup`) using user-supplied local credentials |
 
 ## Tests and quality checks
 

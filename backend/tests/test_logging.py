@@ -31,6 +31,10 @@ JWT = (
         ("calling provider api_key=abc123SECRETvalue now", "abc123SECRETvalue"),
         ("ABUSEIPDB_API_KEY=abc123SECRETvalue", "abc123SECRETvalue"),
         ("headers: X-OTX-API-KEY: abc123SECRETvalue", "abc123SECRETvalue"),
+        ("headers: x-apikey: vtFakeSecret012345", "vtFakeSecret012345"),
+        ("VIRUSTOTAL_API_KEY=vtFakeSecret012345", "vtFakeSecret012345"),
+        ("headers: Auth-Key: tfFakeSecret012345", "tfFakeSecret012345"),
+        ("THREATFOX_API_KEY=tfFakeSecret012345", "tfFakeSecret012345"),
         ("Authorization: Bearer abc.def-ghi_jkl", "abc.def-ghi_jkl"),
         (f"token was {JWT}", JWT),
         ("postgresql+psycopg://cipherforge:p%40ssw0rd@db:5432/app", "p%40ssw0rd"),
@@ -84,6 +88,8 @@ def test_configure_logging_silences_http_client_libraries(
 
 def test_redact_value_uses_field_names() -> None:
     assert redact_value("api_key", "anything") == REDACTED
+    assert redact_value("x-apikey", "anything") == REDACTED
+    assert redact_value("Auth-Key", "anything") == REDACTED
     assert redact_value("authorization", "anything") == REDACTED
     assert redact_value("path", "/health") == "/health"
     assert redact_value("details", {"password": "x", "ok": "y"}) == {

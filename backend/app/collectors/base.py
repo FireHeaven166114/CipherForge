@@ -160,7 +160,7 @@ class Collector(ABC):
         sleep: Callable[[float], None] = time.sleep,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
-        self._api_key = api_key
+        self._api_key = self._normalise_api_key(api_key)
         self._client = client
         self.cache_ttl_seconds = cache_ttl_seconds
         # Total time one lookup may take, retries and waits included. ``None`` keeps the shared
@@ -169,6 +169,19 @@ class Collector(ABC):
         self._max_retries = max(0, max_retries)
         self._sleep = sleep
         self._monotonic = monotonic
+
+    @classmethod
+    def _normalise_api_key(cls, api_key: str | None) -> str | None:
+        if api_key is None:
+            return None
+        cleaned = api_key.strip()
+        if not cleaned:
+            return None
+        if not cleaned.isascii() or any(ord(char) <= 32 or ord(char) == 127 for char in cleaned):
+            raise ValueError(
+                f"{cls.display_name} API key must not contain whitespace or control characters."
+            )
+        return cleaned
 
     @property
     def configured(self) -> bool:

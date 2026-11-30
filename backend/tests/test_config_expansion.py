@@ -59,8 +59,18 @@ def test_documented_development_thresholds_are_the_defaults() -> None:
 
 
 @pytest.mark.parametrize("name", ["virustotal_api_key", "threatfox_api_key"])
-def test_blank_provider_keys_mean_not_configured(name: str) -> None:
-    assert getattr(make(**{name: "   "}), name) is None
+@pytest.mark.parametrize("blank", ["", "   ", "\t\n"])
+def test_blank_provider_keys_mean_not_configured(name: str, blank: str) -> None:
+    assert getattr(make(**{name: blank}), name) is None
+
+
+@pytest.mark.parametrize("name", ["virustotal_api_key", "threatfox_api_key"])
+def test_provider_keys_trim_accidental_surrounding_whitespace(name: str) -> None:
+    settings = make(**{name: "  fake-provider-key-012345  \n"})
+
+    secret = getattr(settings, name)
+    assert secret is not None
+    assert secret.get_secret_value() == "fake-provider-key-012345"
 
 
 @pytest.mark.parametrize("name", ["virustotal_api_key", "threatfox_api_key"])
@@ -226,7 +236,8 @@ def test_new_settings_load_from_environment_variables(monkeypatch: pytest.Monkey
     monkeypatch.setenv("DATABASE_URL", SQLITE_URL)
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("AUTH_MODE", "dev")
-    monkeypatch.setenv("VIRUSTOTAL_API_KEY", "vt-from-env")
+    monkeypatch.setenv("VIRUSTOTAL_API_KEY", "  vt-from-env  ")
+    monkeypatch.setenv("THREATFOX_API_KEY", "\ttf-from-env\n")
     monkeypatch.setenv("EXTERNAL_ENRICHMENT_ENABLED", "false")
     monkeypatch.setenv("SUSPICIOUS_PORTS", "8080,9001")
     monkeypatch.setenv("PORT_SCAN_THRESHOLD", "7")
@@ -235,6 +246,8 @@ def test_new_settings_load_from_environment_variables(monkeypatch: pytest.Monkey
 
     assert settings.virustotal_api_key is not None
     assert settings.virustotal_api_key.get_secret_value() == "vt-from-env"
+    assert settings.threatfox_api_key is not None
+    assert settings.threatfox_api_key.get_secret_value() == "tf-from-env"
     assert settings.external_enrichment_enabled is False
     assert settings.suspicious_ports == [8080, 9001]
     assert settings.port_scan_threshold == 7

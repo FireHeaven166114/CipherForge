@@ -815,6 +815,9 @@ test.describe("the build output", () => {
       /ghp_[A-Za-z0-9]{36}/,
       /xox[baprs]-[A-Za-z0-9-]{10,}/,
       /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
+      /VIRUSTOTAL_API_KEY|THREATFOX_API_KEY|VITE_VIRUSTOTAL|VITE_THREATFOX/i,
+      /\bx-apikey\b|\bAuth-Key\b/i,
+      /www\.virustotal\.com\/api\/v3|threatfox-api\.abuse\.ch/i,
     ];
     for (const file of code) {
       const text = read(file);

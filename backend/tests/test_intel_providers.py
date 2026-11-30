@@ -479,3 +479,229 @@ def test_a_missing_key_is_reported_as_missing_configuration_and_an_unsupported_t
 
     assert (otx.status, otx.reason) == ("not_configured", "not_configured")
     assert (abuse.status, abuse.reason) == ("unsupported", None)
+
+
+# --- Isolation, direct initialization and full HTTP API safety ----------------------------
+
+
+def test_collector_init_trims_surrounding_whitespace_and_treats_blank_as_unconfigured() -> None:
+    from app.collectors.threatfox import ThreatFoxCollector
+    from app.collectors.virustotal import VirusTotalCollector
+
+    vt_wire = Wire(body=vt_payload())
+    tf_wire = Wire(body=found(entry()))
+    vt_client = httpx2.Client(transport=httpx2.MockTransport(vt_wire), follow_redirects=False)
+    tf_client = httpx2.Client(transport=httpx2.MockTransport(tf_wire), follow_redirects=False)
+    try:
+        vt = VirusTotalCollector(
+            api_key="  vt-padded-key-999  \n", client=vt_client, cache_ttl_seconds=60
+        )
+        tf = ThreatFoxCollector(
+            api_key="\t tf-padded-key-999 \r\n", client=tf_client, cache_ttl_seconds=60
+        )
+        assert vt.configured and tf.configured
+        assert vt.lookup(intel_service.normalize_indicator(IP)).status is ProviderStatus.OK
+        assert tf.lookup(intel_service.normalize_indicator(IP)).status is ProviderStatus.OK
+        assert vt_wire.calls[0].headers["x-apikey"] == "vt-padded-key-999"
+        assert tf_wire.calls[0].headers["auth-key"] == "tf-padded-key-999"
+
+        blank_vt = VirusTotalCollector(api_key="   ", client=vt_client, cache_ttl_seconds=60)
+        blank_tf = ThreatFoxCollector(api_key="", client=tf_client, cache_ttl_seconds=60)
+        assert not blank_vt.configured and not blank_tf.configured
+        assert (
+            blank_vt.lookup(intel_service.normalize_indicator(IP)).status
+            is ProviderStatus.NOT_CONFIGURED
+        )
+        assert (
+            blank_tf.lookup(intel_service.normalize_indicator(IP)).status
+            is ProviderStatus.NOT_CONFIGURED
+        )
+
+        with pytest.raises(ValueError) as excinfo:
+            VirusTotalCollector(api_key="bad key\x00value", client=vt_client, cache_ttl_seconds=60)
+        assert "bad key" not in str(excinfo.value)
+    finally:
+        vt_client.close()
+        tf_client.close()
+
+
+@pytest.mark.parametrize("tf_wire", [Wire(503), Wire(401), Wire(error=httpx2.ReadTimeout("slow"))])
+def test_virustotal_succeeds_while_threatfox_fails(
+    tf_wire: Wire,
+    session: Session,
+    service: IntelService,
+    network: Network,
+) -> None:
+    network.wires["threatfox"] = tf_wire
+
+    response = service.investigate(session, CONTEXT, IP)
+    views = by_provider(response)
+
+    assert views["virustotal"].status == "ok"
+    assert views["virustotal"].verdict == "malicious"
+    assert views["threatfox"].status == "error"
+    assert views["threatfox"].reason in {"unavailable", "auth_failed", "timeout"}
+    assert response.score.answered_sources == 3
+
+
+@pytest.mark.parametrize("vt_wire", [Wire(503), Wire(401), Wire(error=httpx2.ReadTimeout("slow"))])
+def test_threatfox_succeeds_while_virustotal_fails(
+    vt_wire: Wire,
+    session: Session,
+    service: IntelService,
+    network: Network,
+) -> None:
+    network.wires["virustotal"] = vt_wire
+
+    response = service.investigate(session, CONTEXT, IP)
+    views = by_provider(response)
+
+    assert views["threatfox"].status == "ok"
+    assert views["threatfox"].verdict == "malicious"
+    assert views["virustotal"].status == "error"
+    assert views["virustotal"].reason in {"unavailable", "auth_failed", "timeout"}
+    assert response.score.answered_sources == 3
+
+
+def test_both_virustotal_and_threatfox_unavailable_still_completes_safely(
+    make_settings: Callable[..., Settings],
+    session: Session,
+    network: Network,
+    clock: Clock,
+) -> None:
+    network.wires["virustotal"] = Wire(error=httpx2.ConnectError("down"))
+    network.wires["threatfox"] = Wire(503)
+    settings = make_settings(
+        virustotal_api_key=KEYS["virustotal"],
+        threatfox_api_key=KEYS["threatfox"],
+        virustotal_max_retries=0,
+        threatfox_max_retries=0,
+    )
+    client = httpx2.Client(transport=httpx2.MockTransport(network), follow_redirects=False)
+    built = IntelService(
+        build_collectors(settings, client),
+        http_client=client,
+        clock=clock,
+        provider_timeout_seconds=settings.provider_timeout_seconds,
+    )
+    try:
+        response = built.investigate(session, CONTEXT, IP)
+        views = by_provider(response)
+    finally:
+        built.close()
+
+    assert (views["virustotal"].status, views["virustotal"].reason) == ("error", "unavailable")
+    assert (views["threatfox"].status, views["threatfox"].reason) == ("error", "unavailable")
+    assert views["abuseipdb"].status == "not_configured"
+    assert views["otx"].status == "not_configured"
+    assert response.score.answered_sources == 0
+
+
+@pytest.mark.parametrize(
+    ("vt_key", "tf_key", "expected_vt", "expected_tf"),
+    [
+        (KEYS["virustotal"], None, "ok", "not_configured"),
+        (None, KEYS["threatfox"], "not_configured", "ok"),
+        (KEYS["virustotal"], "", "ok", "not_configured"),
+        ("   ", KEYS["threatfox"], "not_configured", "ok"),
+    ],
+)
+def test_one_unconfigured_provider_does_not_crash_or_block_the_other(
+    vt_key: str | None,
+    tf_key: str | None,
+    expected_vt: str,
+    expected_tf: str,
+    make_settings: Callable[..., Settings],
+    session: Session,
+    network: Network,
+    clock: Clock,
+) -> None:
+    settings = make_settings(
+        virustotal_api_key=vt_key,
+        threatfox_api_key=tf_key,
+        virustotal_max_retries=0,
+        threatfox_max_retries=0,
+    )
+    client = httpx2.Client(transport=httpx2.MockTransport(network), follow_redirects=False)
+    built = IntelService(
+        build_collectors(settings, client),
+        http_client=client,
+        clock=clock,
+        provider_timeout_seconds=settings.provider_timeout_seconds,
+    )
+    try:
+        response = built.investigate(session, CONTEXT, IP)
+        stats = built.stats(session)
+        views = by_provider(response)
+    finally:
+        built.close()
+
+    assert views["virustotal"].status == expected_vt
+    assert views["threatfox"].status == expected_tf
+    configured_map = {info.name: info.configured for info in stats.providers}
+    assert configured_map["virustotal"] is (expected_vt == "ok")
+    assert configured_map["threatfox"] is (expected_tf == "ok")
+
+
+def test_http_api_responses_and_logs_never_expose_provider_credentials(
+    make_settings: Callable[..., Settings],
+    db_url: str,
+    network: Network,
+    clock: Clock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    vt_secret = "vt-fake-secret-9876543210abcdef"
+    tf_secret = "tf-fake-secret-fedcba0123456789"
+    network.wires["virustotal"] = Wire(401, body={"error": {"message": f"bad key {vt_secret}"}})
+    network.wires["threatfox"] = Wire(
+        200, body={"query_status": f"unauthorized: {tf_secret}", "data": tf_secret}
+    )
+    settings = make_settings(
+        database_url=db_url,
+        virustotal_api_key=f"  {vt_secret}  ",
+        threatfox_api_key=f"\t{tf_secret}\n",
+        virustotal_max_retries=0,
+        threatfox_max_retries=0,
+    )
+    http_client = httpx2.Client(transport=httpx2.MockTransport(network), follow_redirects=False)
+    built_service = IntelService(
+        build_collectors(settings, http_client),
+        http_client=http_client,
+        clock=clock,
+        provider_timeout_seconds=settings.provider_timeout_seconds,
+    )
+
+    with TestClient(create_app(settings, intel_service=built_service)) as api_client:
+        stats_resp = api_client.get("/api/v1/intel/stats")
+        investigate_resp = api_client.post("/api/v1/intel/investigate", json={"indicator": IP})
+        overview_resp = api_client.get("/api/v1/intel/overview")
+
+    logs = capsys.readouterr().out
+    assert stats_resp.status_code == 200
+    assert investigate_resp.status_code == 200
+    assert overview_resp.status_code == 200
+
+    providers_status = {p["name"]: p["configured"] for p in stats_resp.json()["providers"]}
+    assert providers_status["virustotal"] is True
+    assert providers_status["threatfox"] is True
+
+    investigated = {p["provider"]: p for p in investigate_resp.json()["providers"]}
+    assert investigated["virustotal"]["status"] == "error"
+    assert investigated["virustotal"]["reason"] == "auth_failed"
+    assert investigated["threatfox"]["status"] == "error"
+    assert investigated["threatfox"]["reason"] == "auth_failed"
+
+    combined = stats_resp.text + investigate_resp.text + overview_resp.text + logs
+    for secret in (
+        vt_secret,
+        tf_secret,
+        vt_secret[:8],
+        tf_secret[:8],
+        vt_secret[-8:],
+        tf_secret[-8:],
+    ):
+        assert secret not in combined

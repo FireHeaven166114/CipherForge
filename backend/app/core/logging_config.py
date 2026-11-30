@@ -21,7 +21,7 @@ from app.core.context import correlation_id_var
 REDACTED = "[REDACTED]"
 
 _SENSITIVE_WORDS = (
-    r"(?:api[_-]?key|token|secret|password|passwd|pwd|authorization|cookie|credential)"
+    r"(?:api[_-]?key|auth[_-]?key|token|secret|password|passwd|pwd|authorization|cookie|credential)"
 )
 _SENSITIVE_NAME = re.compile(_SENSITIVE_WORDS, re.IGNORECASE)
 

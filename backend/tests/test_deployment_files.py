@@ -170,3 +170,27 @@ def test_env_example_matches_every_setting_default() -> None:
     )
     for name in Settings.model_fields:
         assert getattr(templated, name) == getattr(reference, name), name
+
+
+_FORBIDDEN_FRONTEND_PROVIDER_PATTERNS = (
+    re.compile(r"VIRUSTOTAL_API_KEY|THREATFOX_API_KEY", re.IGNORECASE),
+    re.compile(r"VITE_VIRUSTOTAL|VITE_THREATFOX", re.IGNORECASE),
+    re.compile(r"\bx-apikey\b|\bAuth-Key\b", re.IGNORECASE),
+    re.compile(r"www\.virustotal\.com/api/v3|threatfox-api\.abuse\.ch", re.IGNORECASE),
+)
+
+
+def test_frontend_source_and_built_assets_contain_no_provider_credentials_or_api_calls() -> None:
+    frontend_src = REPO_ROOT / "frontend" / "src"
+    files = [p for p in frontend_src.rglob("*") if p.suffix in {".ts", ".tsx", ".js", ".jsx"}]
+    frontend_dist = REPO_ROOT / "frontend" / "dist"
+    if frontend_dist.exists():
+        files.extend(p for p in frontend_dist.rglob("*") if p.suffix in {".js", ".css", ".html"})
+    assert files, "expected frontend source files to scan"
+
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for pattern in _FORBIDDEN_FRONTEND_PROVIDER_PATTERNS:
+            assert not pattern.search(text), (
+                f"{path.relative_to(REPO_ROOT)} must not reference provider secrets or direct APIs"
+            )
