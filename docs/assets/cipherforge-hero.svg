@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="hero-title hero-description">
+  <title id="hero-title">CipherForge - Ai Enabled Advanced SOC Enigma</title>
+  <desc id="hero-description">Intelligence. Detection. Encryption. A dark cybersecurity banner with cyan circuits, green signal pulses, and a shield. Animation stops when reduced motion is requested.</desc>
+  <defs>
+    <linearGradient id="hero-background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0c1022"/>
+      <stop offset="1" stop-color="#04050e"/>
+    </linearGradient>
+    <linearGradient id="hero-accent">
+      <stop stop-color="#38e8ff"/>
+      <stop offset="1" stop-color="#4ae8b0"/>
+    </linearGradient>
+    <radialGradient id="hero-glow">
+      <stop stop-color="#38e8ff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#38e8ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hero-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#38e8ff" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <style>
+    .hero-text { font-family: ui-monospace, "Courier New", monospace; }
+    .hero-signal { stroke-dasharray: 8 420; animation: hero-flow 6s linear infinite; }
+    .hero-signal-delayed { animation-delay: -3s; }
+    .hero-beacon { animation: hero-pulse 3.2s ease-in-out infinite; }
+    .hero-beacon-delayed { animation-delay: -1.6s; }
+    .hero-orbit { animation: hero-orbit 16s linear infinite; }
+    @keyframes hero-flow { to { stroke-dashoffset: -428; } }
+    @keyframes hero-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    @keyframes hero-orbit { to { stroke-dashoffset: -136; } }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-signal, .hero-beacon, .hero-orbit { animation: none; }
+    }
+  </style>
+  <rect x="1" y="1" width="1278" height="398" rx="24" fill="url(#hero-background)" stroke="#1b3043"/>
+  <rect x="736" y="32" width="512" height="336" fill="url(#hero-grid)"/>
+  <ellipse cx="1010" cy="196" rx="238" ry="182" fill="url(#hero-glow)"/>
+  <path d="M32 64V32H64M1216 32H1248V64M32 336V368H64M1216 368H1248V336" fill="none" stroke="#38e8ff" stroke-opacity=".5" stroke-width="2"/>
+  <path d="M72 56H216" stroke="url(#hero-accent)" stroke-width="3" stroke-linecap="round"/>
+  <g class="hero-text">
+    <text x="72" y="100" fill="#4ae8b0" font-size="18">Ai Enabled Advanced SOC Enigma</text>
+    <text x="68" y="193" fill="#edfaff" font-size="76" font-weight="700" letter-spacing="-4">CipherForge</text>
+    <text x="72" y="242" fill="#b9d1df" font-size="22">Intelligence. Detection. Encryption.</text>
+    <g font-size="12">
+      <rect x="72" y="278" width="178" height="36" rx="8" fill="#0b1c2a" stroke="#224652"/>
+      <circle cx="89" cy="296" r="3" fill="#38e8ff"/>
+      <text x="101" y="301" fill="#d2f8ff">Threat intelligence</text>
+      <rect x="262" y="278" width="186" height="36" rx="8" fill="#0b1c2a" stroke="#224652"/>
+      <circle cx="279" cy="296" r="3" fill="#38e8ff"/>
+      <text x="291" y="301" fill="#d2f8ff">Network monitoring</text>
+      <rect x="460" y="278" width="218" height="36" rx="8" fill="#0b211f" stroke="#245345"/>
+      <circle cx="477" cy="296" r="3" fill="#4ae8b0"/>
+      <text x="489" y="301" fill="#d0ffed">Encrypted file sharing</text>
+    </g>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#245363" stroke-width="2">
+      <path d="M778 112H852L890 150H938"/>
+      <path d="M762 202H922"/>
+      <path d="M794 292H858L896 254H946"/>
+      <path d="M1082 150H1122L1160 112H1202"/>
+      <path d="M1098 202H1218"/>
+      <path d="M1074 254H1130L1168 292H1202"/>
+    </g>
+    <g class="hero-signal" stroke="#38e8ff" stroke-width="3">
+      <path d="M778 112H852L890 150H938"/>
+      <path d="M762 202H922"/>
+      <path d="M1082 150H1122L1160 112H1202"/>
+    </g>
+    <g class="hero-signal hero-signal-delayed" stroke="#4ae8b0" stroke-width="3">
+      <path d="M794 292H858L896 254H946"/>
+      <path d="M1098 202H1218"/>
+      <path d="M1074 254H1130L1168 292H1202"/>
+    </g>
+    <circle cx="1010" cy="202" r="126" stroke="#204453"/>
+    <circle class="hero-orbit" cx="1010" cy="202" r="112" stroke="#38e8ff" stroke-opacity=".4" stroke-dasharray="4 13"/>
+    <path d="M1010 100L1080 128V194C1080 246 1052 281 1010 304C968 281 940 246 940 194V128Z" fill="#081722" stroke="url(#hero-accent)" stroke-width="2"/>
+    <path d="M1010 116L1066 139V194C1066 238 1044 268 1010 288C976 268 954 238 954 194V139Z" stroke="#245363"/>
+    <rect x="985" y="181" width="50" height="41" rx="7" stroke="#38e8ff" stroke-width="2"/>
+    <path d="M994 181V169A16 16 0 0 1 1026 169V181" stroke="#4ae8b0" stroke-width="2"/>
+    <path d="M1010 197V207" stroke="#4ae8b0" stroke-width="3"/>
+  </g>
+  <text class="hero-text" x="1010" y="254" fill="#8fb5c4" font-size="13" letter-spacing="5" text-anchor="middle">SOC</text>
+  <g fill="#38e8ff">
+    <circle class="hero-beacon" cx="778" cy="112" r="4"/>
+    <circle class="hero-beacon hero-beacon-delayed" cx="762" cy="202" r="4"/>
+    <circle class="hero-beacon" cx="1202" cy="112" r="4"/>
+  </g>
+  <g fill="#4ae8b0">
+    <circle class="hero-beacon hero-beacon-delayed" cx="794" cy="292" r="4"/>
+    <circle class="hero-beacon" cx="1218" cy="202" r="4"/>
+    <circle class="hero-beacon hero-beacon-delayed" cx="1202" cy="292" r="4"/>
+  </g>
+  <path d="M72 348H1208" stroke="#173040"/>
+  <path d="M72 348H250" stroke="url(#hero-accent)" stroke-width="2"/>
+</svg>

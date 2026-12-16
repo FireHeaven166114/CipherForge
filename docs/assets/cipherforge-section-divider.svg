@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="24" viewBox="0 0 1200 24" role="img" aria-labelledby="div-title div-desc">
+  <title id="div-title">CipherForge section divider</title>
+  <desc id="div-desc">A thin glowing cyan, violet, and security-green horizontal rule with a centered geometric diamond node.</desc>
+  <defs>
+    <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38e8ff" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#38e8ff" stop-opacity="0.45"/>
+      <stop offset="44%" stop-color="#a58bff" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#38e8ff" stop-opacity="1"/>
+      <stop offset="56%" stop-color="#4ae8b0" stop-opacity="0.85"/>
+      <stop offset="80%" stop-color="#38e8ff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38e8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pulse-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38e8ff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38e8ff" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#38e8ff" stop-opacity="0"/>
+    </linearGradient>
+    <style>
+      .pulse-dot { animation: drift 7s ease-in-out infinite; }
+      @keyframes drift {
+        0%, 100% { opacity: 0.35; }
+        50% { opacity: 0.95; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pulse-dot { animation: none; opacity: 0.7; }
+      }
+    </style>
+  </defs>
+  <rect x="0" y="11.25" width="1200" height="1.5" fill="url(#beam-grad)"/>
+  <line x1="420" y1="12" x2="565" y2="12" stroke="#38e8ff" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 6"/>
+  <line x1="635" y1="12" x2="780" y2="12" stroke="#4ae8b0" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 6"/>
+  <g transform="translate(600 12)">
+    <polygon points="0,-8 8,0 0,8 -8,0" fill="#060a1a" stroke="#38e8ff" stroke-width="1.5"/>
+    <polygon class="pulse-dot" points="0,-3.5 3.5,0 0,3.5 -3.5,0" fill="#38e8ff">
+      <animate attributeName="opacity" values="0.45;1;0.45" dur="5s" repeatCount="indefinite"/>
+    </polygon>
+    <circle cx="-22" cy="0" r="2.2" fill="#a58bff" opacity="0.85"/>
+    <circle cx="22" cy="0" r="2.2" fill="#4ae8b0" opacity="0.85"/>
+  </g>
+</svg>

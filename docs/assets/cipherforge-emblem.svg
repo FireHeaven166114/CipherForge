@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="emb-title emb-desc">
+  <title id="emb-title">CipherForge Emblem</title>
+  <desc id="emb-desc">CipherForge hexagonal security core surrounded by concentric cyan and violet orbital telemetry rings on a deep midnight navy rounded badge.</desc>
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050914"/>
+      <stop offset="100%" stop-color="#0e1838"/>
+    </linearGradient>
+    <linearGradient id="rim-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#a58bff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#4ae8b0" stop-opacity="0.85"/>
+    </linearGradient>
+    <radialGradient id="core-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.32"/>
+      <stop offset="70%" stop-color="#a58bff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#050914" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .orbit-cw { transform-origin: 64px 64px; animation: spin-cw 38s linear infinite; }
+      .orbit-ccw { transform-origin: 64px 64px; animation: spin-ccw 52s linear infinite; }
+      .core-pulse { animation: breathe 4.8s ease-in-out infinite; }
+      @keyframes spin-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes spin-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+      @keyframes breathe { 0%, 100% { opacity: 0.78; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .orbit-cw, .orbit-ccw, .core-pulse { animation: none; }
+      }
+    </style>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="url(#bg-grad)" stroke="url(#rim-grad)" stroke-width="2"/>
+  <circle cx="64" cy="64" r="52" fill="url(#core-glow)"/>
+  <g class="orbit-ccw" stroke="#38e8ff" stroke-opacity="0.55" stroke-width="2.2" stroke-linecap="round">
+    <line x1="64" y1="14" x2="64" y2="22"/>
+    <line x1="89" y1="20.7" x2="85" y2="27.6"/>
+    <line x1="107.3" y1="39" x2="100.4" y2="43"/>
+    <line x1="114" y1="64" x2="106" y2="64"/>
+    <line x1="107.3" y1="89" x2="100.4" y2="85"/>
+    <line x1="89" y1="107.3" x2="85" y2="100.4"/>
+    <line x1="64" y1="114" x2="64" y2="106"/>
+    <line x1="39" y1="107.3" x2="43" y2="100.4"/>
+    <line x1="20.7" y1="89" x2="27.6" y2="85"/>
+    <line x1="14" y1="64" x2="22" y2="64"/>
+    <line x1="20.7" y1="39" x2="27.6" y2="43"/>
+    <line x1="39" y1="20.7" x2="43" y2="27.6"/>
+  </g>
+  <g class="orbit-cw">
+    <circle cx="64" cy="64" r="36" fill="none" stroke="#a58bff" stroke-width="3" stroke-dasharray="26 14" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="100" cy="64" r="3.5" fill="#4ae8b0"/>
+    <circle cx="28" cy="64" r="3.5" fill="#38e8ff"/>
+  </g>
+  <path d="M64 40 L84.8 52 L84.8 76 L64 88 L43.2 76 L43.2 52 Z" fill="#38e8ff" fill-opacity="0.14" stroke="#38e8ff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path class="core-pulse" d="M64 53 L73.5 64 L64 75 L54.5 64 Z" fill="#38e8ff"/>
+</svg>

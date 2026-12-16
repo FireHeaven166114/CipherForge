@@ -1,24 +1,73 @@
-﻿# CipherForge - Ai Enabled Advanced SOC Enigma
+﻿<div align="center">
+
+<img src="docs/assets/cipherforge-hero.svg" alt="CipherForge - Ai Enabled Advanced SOC Enigma. Intelligence. Detection. Encryption." width="1120">
+
+# CipherForge - Ai Enabled Advanced SOC Enigma
 
 **Intelligence. Detection. Encryption.**
+
+<p>
+  <img src="https://img.shields.io/badge/React-0c1022?style=for-the-badge&amp;logo=react&amp;logoColor=38e8ff" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-0c1022?style=for-the-badge&amp;logo=typescript&amp;logoColor=38e8ff" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-0c1022?style=for-the-badge&amp;logo=tailwindcss&amp;logoColor=38e8ff" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Vite-0c1022?style=for-the-badge&amp;logo=vite&amp;logoColor=a58bff" alt="Vite">
+  <img src="https://img.shields.io/badge/FastAPI-0c1022?style=for-the-badge&amp;logo=fastapi&amp;logoColor=4ae8b0" alt="FastAPI">
+  <img src="https://img.shields.io/badge/SQLAlchemy-0c1022?style=for-the-badge&amp;logo=sqlalchemy&amp;logoColor=4ae8b0" alt="SQLAlchemy">
+</p>
+
+<p>
+  <a href="#what-is-cipherforge">What is CipherForge?</a>&nbsp;&middot;&nbsp;
+  <a href="#how-it-works">How it works</a>&nbsp;&middot;&nbsp;
+  <a href="#get-it-running">Get it running</a>&nbsp;&middot;&nbsp;
+  <a href="#using-the-dashboard">Using the dashboard</a>&nbsp;&middot;&nbsp;
+  <a href="#more-documentation">More documentation</a>
+</p>
+
+</div>
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 CipherForge is a small **security operations centre (SOC)** that runs on your own computer. It does
 three jobs, each on its own screen of the dashboard:
 
+<table>
+<tr>
+<td width="50%" valign="top">
+
 - **Threat intelligence.** You give it something suspicious (an IP address, a website name, a web
   link or a file fingerprint) and it tells you **how risky that thing looks, and why**.
+
+</td>
+<td width="50%" valign="top">
+
 - **Network monitoring.** It watches the *numbers* of network traffic (who talked to whom, on which
   port, how much), live from one of your computer's network interfaces or from a capture file you
   upload, and raises an alert when the traffic looks like a port scan, a flood or a conversation with
   a known bad address.
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 - **Encrypted file sharing.** You upload a file, CipherForge stores it encrypted, and you hand out
   download links that expire, can be limited to a number of downloads, can need a password and can be
   revoked.
+
+</td>
+</tr>
+</table>
 
 For the first job it asks four well-known security services what they know, shows their answers side
 by side, turns them into **one risk score from 0 to 100** with the working shown, and keeps a
 permanent record of every check. You use it in your web browser, and every time on screen is shown in
 Indian Standard Time (IST).
+
+<table align="center">
+<tr>
+<td align="center">
 
 ![The CipherForge Overview screen on a desktop: a navigation rail on the left, five headline tiles, and the Threat pulse and Risk posture panels over a dark animated background](docs/screenshots/overview.png)
 
@@ -26,6 +75,11 @@ Indian Standard Time (IST).
 frame. Every screenshot in this guide was taken from demo mode (the first-run ones from an empty
 installation with no keys), and every time in them is in IST.*
 
+</td>
+</tr>
+</table>
+
+> [!IMPORTANT]
 > **Use it responsibly.** Threat intelligence sends the text you type to outside services. Network
 > monitoring can capture the traffic of a real network interface: use it only on systems and networks
 > you own or are explicitly allowed to monitor. Encrypted file sharing is encryption on the server and
@@ -35,6 +89,10 @@ installation with no keys), and every time in them is in IST.*
 [How it works](#how-it-works), [Get it running](#get-it-running) and
 [Using the dashboard](#using-the-dashboard). In a hurry?
 [Try it without API keys](#try-it-without-api-keys) takes about 10 minutes and needs no accounts.
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Contents
 
@@ -65,6 +123,10 @@ Full setup instructions, environment variables and troubleshooting live in
 **[docs/setup.md](docs/setup.md)**; the full dashboard walkthrough lives in
 **[docs/user-guide.md](docs/user-guide.md)**.
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## What is CipherForge?
 
 ### The problem
@@ -75,6 +137,10 @@ websites do not always agree. Reading network traffic by eye is no easier, and s
 file by email leaves a copy of it in every mailbox on the way.
 
 ### What CipherForge does about it
+
+<table>
+<tr>
+<td width="50%" valign="top">
 
 **1. Threat intelligence** (the Investigate and Indicators screens)
 
@@ -90,6 +156,9 @@ file by email leaves a copy of it in every mailbox on the way.
 7. When you no longer want an indicator, you can **delete** it, one at a time or a whole range at
    once. The audit log keeps a note that you did.
 
+</td>
+<td width="50%" valign="top">
+
 **2. Network monitoring** (the Network screen). You start a **live capture** on one of your
 computer's network interfaces, or upload a **capture file** (PCAP or PCAPNG) that was recorded
 somewhere else. CipherForge groups the packets into **flows** (one conversation between two
@@ -99,6 +168,11 @@ the evidence behind each one. A public IP address named in an alert can be looke
 four providers. It keeps only addresses, ports, protocol, sizes and times, never the content of a
 packet. See [docs/network-monitoring.md](docs/network-monitoring.md).
 
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 **3. Encrypted file sharing** (the Files screen, and the public Share page that a link opens). You
 upload a file and CipherForge encrypts it with AES-256-GCM, under a fresh key for every file, before
 anything is written to disk. You can then create **share links** that expire, count downloads, ask
@@ -106,6 +180,10 @@ for a password and can be revoked, and the person who receives a link needs no a
 and share event goes to the audit log. This is encryption on the server, not end-to-end encryption,
 and the feature stays off until you set a master key. See
 [docs/file-sharing.md](docs/file-sharing.md).
+
+</td>
+</tr>
+</table>
 
 ### The screens
 
@@ -138,6 +216,10 @@ If no provider can answer (for example because no API key is set), CipherForge s
 will see this wording all over the dashboard. The same rule holds in the network module: an address
 that no provider knows is shown without a score, not as clean.
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## Application Screenshots
 
 These screenshots were captured from the real, running CipherForge application (version 0.5.0,
@@ -153,6 +235,10 @@ harmless text file made for this purpose, and no API key, password or usable sha
 [External Threat-Intelligence Configuration](#external-threat-intelligence-configuration) to
 configure the providers yourself.
 
+<table align="center">
+<tr>
+<td width="50%" align="center" valign="top">
+
 ### Security Dashboard
 
 The Overview screen summarises what has been investigated: headline tiles, the Threat pulse chart,
@@ -161,6 +247,9 @@ here is the EICAR test-file hash, which security vendors flag on purpose.
 
 ![CipherForge Overview dashboard with headline tiles, the Threat pulse chart, the Risk posture panel and provider-reported countries](docs/images/cipherforge-dashboard.png)
 
+</td>
+<td width="50%" align="center" valign="top">
+
 ### Threat-Intelligence Investigation
 
 Analysts enter a supported indicator (here the public test address `8.8.8.8`) and read CipherForge's
@@ -168,6 +257,11 @@ combined assessment: a risk score, a classification and a confidence value. The 
 the CipherForge backend; the backend queries the providers.
 
 ![CipherForge Investigate screen showing the indicator scanner with 8.8.8.8 and the CipherForge assessment with its risk score, classification and confidence](docs/images/cipherforge-threat-investigation.png)
+
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
 
 ### VirusTotal and ThreatFox Results
 
@@ -178,6 +272,9 @@ data** answer. That means ThreatFox has no current record, which is not proof th
 safe.
 
 ![CipherForge provider answers: the VirusTotal card and the ThreatFox card side by side for 8.8.8.8, ThreatFox reporting not found](docs/images/cipherforge-provider-results.png)
+
+</td>
+<td width="50%" align="center" valign="top">
 
 ### Network Monitoring
 
@@ -194,6 +291,11 @@ port-scan rule (`NET-001`) raised, including the evidence behind it:
 
 ![CipherForge Network screen: protocol distribution, top source and destination addresses, and a medium-severity port scan alert for a synthetic capture file](docs/images/cipherforge-network-alerts.png)
 
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+
 ### Encrypted File Sharing
 
 Uploaded files are encrypted on the server with AES-256-GCM, each under its own key, before anything
@@ -202,6 +304,9 @@ is stored. This example uploads a harmless text file made for this documentation
 share.
 
 ![CipherForge Files screen: the upload panel, the confirmation that the file is encrypted and stored, and the vault listing the file](docs/images/cipherforge-encrypted-file-sharing.png)
+
+</td>
+<td width="50%" align="center" valign="top">
 
 ### Secure Share-Link Creation
 
@@ -213,6 +318,14 @@ link was replaced with a placeholder before the screenshot was taken, and the li
 immediately afterwards (the server now answers `410 share_revoked`).*
 
 ![CipherForge share-link result: the one-time warning, the local-only reachability label, the link with its token redacted, and its expiry, download limit and password settings](docs/images/cipherforge-share-link.png)
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Words you will see
 
@@ -247,6 +360,10 @@ immediately afterwards (the server now answers `410 share_revoked`).*
 | **Share link** | A web address that lets whoever holds it download one file, until it expires, runs out of downloads or is revoked. |
 | **UTC and IST** | The database and the API keep time in UTC. Everything you read on screen, and in exported text, is shown in Indian Standard Time (IST). |
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## How it works
 
 ### The big picture
@@ -275,6 +392,28 @@ The API is the only part that talks to outside services, to the database and to 
 | **4. The database** | Saves indicators, each provider's answers, the audit log, network sessions with their flows and alerts, and the records of encrypted files and share links. The encrypted file contents are kept in a storage folder next to it, not inside it. | `backend/app/models/`, `backend/alembic/` |
 | **5. The providers** | **AbuseIPDB** (IP addresses only), **AlienVault OTX** (IP addresses, domains, URLs and file hashes), **VirusTotal** (IP addresses, domains, URLs and MD5, SHA-1 and SHA-256 hashes) and **ThreatFox** (IP addresses, domains, URLs and MD5 and SHA-256 hashes). | `backend/app/collectors/` |
 | **6. Microsoft Entra ID** (optional) | Microsoft's sign-in service. Only when `AUTH_MODE=entra`, the API downloads Microsoft's public keys to check sign-in tokens. In the default local mode (`AUTH_MODE=dev`) there is no sign-in and you are a local developer. | `backend/app/security/auth.py` |
+
+```mermaid
+flowchart LR
+    browser["Your browser"] --> web["The web server<br/>Vite / nginx"]
+    web --> api["CipherForge API"]
+    api --> gatekeeper["Gatekeeper"]
+    api --> checks["Input checks"]
+    api --> intel["Intel engine"]
+    api --> audit["Audit trail"]
+    api --> network["Network monitor"]
+    api --> vault["File vault"]
+    intel --> providers["AbuseIPDB<br/>AlienVault OTX<br/>VirusTotal<br/>ThreatFox"]
+    api --> database[("The database")]
+    vault --> storage[("Storage folder")]
+    api -.-> entra["Microsoft Entra ID"]
+    classDef app fill:#0c1022,stroke:#38e8ff,color:#f3f7ff
+    classDef store fill:#0c1022,stroke:#4ae8b0,color:#f3f7ff
+    classDef external fill:#0c1022,stroke:#ff8a4c,color:#f3f7ff
+    class browser,web,api,gatekeeper,checks,intel,audit,network,vault app
+    class database,storage store
+    class providers,entra external
+```
 
 ### What happens when you investigate something
 
@@ -392,6 +531,10 @@ was looked up and deleted. CipherForge has no feature for deleting audit entries
 The history of the project, phase by phase, is in [docs/project-status.md](docs/project-status.md).
 How the planned modules would plug in is in [docs/architecture.md](docs/architecture.md).
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## What you need before you start
 
 | You need | What for | Where to get it |
@@ -422,6 +565,10 @@ starts from that folder.
 Full prerequisites, including how to check your installed versions, are in
 [docs/setup.md](docs/setup.md#prerequisites).
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## Get it running
 
 There are three ways to run CipherForge. **Start with Path A.** Full step-by-step instructions for
@@ -442,6 +589,9 @@ banner at the top of every screen ("Simulated providers: this is demo data, not 
 intelligence"); the real application does not. That is how you can tell which one you are looking at.
 
 ### Try it without API keys
+
+<details>
+<summary><strong>Path A: Try it without API keys</strong></summary>
 
 **Path A** runs the real application in **demo mode**: the four providers are **simulated** (nothing
 is sent to AbuseIPDB, OTX, VirusTotal or ThreatFox) and the database starts pre-filled with about two
@@ -478,7 +628,12 @@ to judge a real indicator. The full explanation, exact terminal setup for both o
 the startup log should look like, and what each demo setting does are in
 [docs/setup.md](docs/setup.md#path-a-try-it-without-api-keys).
 
+</details>
+
 ### Run the real application
+
+<details>
+<summary><strong>Path B: Run the real application</strong></summary>
 
 **Path B** is CipherForge without the pretend parts: it starts empty and every lookup is real. It
 works with no API keys at all (every result then says **Not assessed**).
@@ -527,11 +682,17 @@ Two more parts stay off until you switch them on:
 Full steps (the database migration, what a brand-new installation looks like, and getting each
 provider key) are in [docs/setup.md](docs/setup.md#path-b-run-the-real-application).
 
+</details>
+
 ### Run everything in Docker
+
+<details>
+<summary><strong>Path C: Run everything in Docker</strong></summary>
 
 **Path C** runs the database (PostgreSQL), the API and the dashboard in containers, so you need only
 Docker Desktop installed.
 
+> [!NOTE]
 > **Checked by the automatic tests, not by hand.** Docker was not available where this project was
 > written, so these steps have never been followed on a personal computer. GitHub's automatic checks
 > do build both images and start the whole stack on Linux, and confirm the page and API answer. If
@@ -550,10 +711,16 @@ Linux privilege); uploading a capture file works, and encrypted file sharing wor
 [docs/setup.md](docs/setup.md#path-c-run-everything-in-docker); the full service breakdown, backups
 and production hardening are in [docs/deployment.md](docs/deployment.md).
 
+</details>
+
 **Stopping and restarting.** Press `Ctrl+C` in each terminal (or run `docker compose down`). To start
 again later you only need the start commands above, not the install steps. Full detail, including how
 to reset the demo or start from an empty database, is in
 [docs/setup.md](docs/setup.md#stop-it-and-start-it-again).
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Using the dashboard
 
@@ -577,7 +744,15 @@ Use the menu on the left to move around (it becomes a bar along the bottom on a 
 `N`, `F` or `S` jumps straight to Overview, Investigate, Indicators, Network, Files or System status.
 Every screen has its own address, so you can bookmark it.
 
+<table align="center">
+<tr>
+<td align="center">
+
 ![The Indicators list, filtered to High or critical and sorted by highest risk, with eight numbered markers](docs/screenshots/tour-indicators.png)
+
+</td>
+</tr>
+</table>
 
 ### Deleting indicators
 
@@ -596,7 +771,15 @@ public address, what the providers say about it. Only one live capture can run a
 you can see, stop or delete your own sessions. Live capture needs Npcap or libpcap; see
 [docs/network-monitoring.md](docs/network-monitoring.md).
 
+<table align="center">
+<tr>
+<td align="center">
+
 ![The Network screen in demo mode after a capture file was analysed: the live capture panel, the panel for analysing a capture file with its result, and the session history listing one completed session](docs/screenshots/network.png)
+
+</td>
+</tr>
+</table>
 
 ### Sharing a file
 
@@ -622,11 +805,23 @@ See [docs/file-sharing.md](docs/file-sharing.md#share-link-urls-and-reachability
 [docs/setup.md](docs/setup.md#share-link-modes-local-lan-public-https-and-temporary-tunnels), and
 [docs/deployment.md](docs/deployment.md#public-https-deployment-for-share-links).
 
+<table align="center">
+<tr>
+<td align="center">
+
 ![The Files screen in demo mode: the upload panel, a notice that a file was encrypted and stored, and a table of three encrypted files that are ready to share](docs/screenshots/files.png)
+
+</td>
+</tr>
+</table>
 
 Everything else — reading a result and its score breakdown, what the provider labels mean,
 shortcuts, the demo's sample values, and the visual effects — is covered screen by screen in
 **[docs/user-guide.md](docs/user-guide.md)**.
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Using the API directly
 
@@ -647,6 +842,7 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/intel/investigate -ContentType 'application/json' -Body '{"indicator": "8.8.8.8"}' | ConvertTo-Json -Depth 8
 ```
 
+> [!IMPORTANT]
 > **Always read `score.answered_sources`.** With no provider keys, the API answers `risk_score: 0`
 > and `classification: "informational"` because it has no evidence at all — that is **not** "clean".
 > `answered_sources: 0` means no provider answered. The dashboard makes this check for you and shows
@@ -655,6 +851,10 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/intel/investiga
 The full endpoint list, every field, error codes, and terminal examples for deleting indicators
 through the API are in **[docs/api.md](docs/api.md)**. With the API running, you can also browse it
 interactively at <http://127.0.0.1:8000/docs> (disabled when `ENVIRONMENT=production`).
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Settings
 
@@ -673,12 +873,19 @@ symptom-by-symptom table in
 [docs/setup.md, Common setup problems](docs/setup.md#common-setup-problems) covers installation,
 startup and dashboard issues, including freeing or changing a port.
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## External Threat-Intelligence Configuration
 
 CipherForge integrates with the **VirusTotal** and **ThreatFox** APIs for IOC enrichment. The
 integrations are implemented and configured through backend environment variables. Users must supply
 their own valid API credentials locally. API credentials are never included in the repository or
 exposed to the frontend.
+
+<details>
+<summary><strong>External Threat-Intelligence Configuration</strong></summary>
 
 ### Required variables and local environment-file path
 
@@ -699,6 +906,7 @@ THREATFOX_API_KEY=
   <https://auth.abuse.ch/>. CipherForge sends `POST https://threatfox-api.abuse.ch/api/v1/` JSON
   queries (`search_ioc` / `search_hash`) with the `Auth-Key` HTTP header.
 
+> [!IMPORTANT]
 > **Never commit real credentials.** `.env` and `.env.*` (including `backend/.env` and
 > `backend/.env.local`) are excluded in `.gitignore`, while `.env.example` stays tracked with empty
 > placeholders only. Never place API keys in source code, `VITE_*` variables, frontend builds,
@@ -789,10 +997,19 @@ CipherForge distinguishes between **integration implemented**, **credential conf
 | **VirusTotal** | Yes | No | Yes (`VIRUSTOTAL_API_KEY` in local `.env`) | Yes (passing) | Verified locally via controlled lookup (`status: ok`) and opt-in live test (`test_virustotal_answers_a_real_lookup`) using user-supplied local credentials |
 | **ThreatFox** | Yes | No | Yes (`THREATFOX_API_KEY` in local `.env`) | Yes (passing) | Verified locally via controlled lookup (`status: no_data`) and opt-in live test (`test_threatfox_answers_a_real_lookup`) using user-supplied local credentials |
 
+</details>
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## Tests and quality checks
 
 You do not need any of this to *use* CipherForge. It is for people who change the code, and for anyone
 who wants to know how far the results can be trusted.
+
+<details>
+<summary><strong>Tests and quality checks</strong></summary>
 
 The project has three layers of automated tests. The numbers change with every change to the code, so
 they are not repeated here; the latest counts, and what each result does and does not prove, are in
@@ -863,6 +1080,12 @@ reset their database in a way a migration refuses, a sample capture depended on 
 built it, and one test depended on how fast the machine was.
 [What the first run on GitHub found](docs/testing.md#what-the-first-run-on-github-found) explains
 every cause; all of them are fixed, and the next run passed all four jobs.
+
+</details>
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Project layout
 
@@ -949,12 +1172,17 @@ demo files), `backend/data` (where the encrypted files are kept when you run the
 | Change the animations | `frontend/src/motion/`. |
 | Change the demo's invented data | `backend/devtools/demo_data.py`. The pretend provider answers are in `simulated_providers.py` next to it. |
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## Security in plain words
 
 CipherForge is a security tool, so it tries to be careful with what it handles. This is what it does,
 in everyday words. The technical list is in [docs/security.md](docs/security.md), and the thinking
 behind it is in [docs/threat-model.md](docs/threat-model.md).
 
+> [!NOTE]
 > **This is not a security audit.** CipherForge is a learning and portfolio project. Its protections
 > are checked by automated tests and scanners. No independent security review or penetration test
 > has been done, and the project does not claim to be ready for production use.
@@ -992,6 +1220,10 @@ in front of it (share links and passwords would otherwise travel in plain text),
 Entra ID sign-in, set a strong database password, keep the API keys and the master key in a secret
 store and add rate limiting at the proxy. Remember that the dashboard cannot sign in yet, so it cannot
 be used against such an API.
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Limitations
 
@@ -1116,6 +1348,10 @@ that matters. More detail is in [docs/threat-intelligence.md](docs/threat-intell
 - **A plain `pytest` run covers SQLite only,** so it reports the PostgreSQL copies as skipped. See
   [Tests and quality checks](#tests-and-quality-checks).
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## More documentation
 
 This guide is the starting point. Each document below goes deeper on one subject.
@@ -1138,6 +1374,10 @@ This guide is the starting point. Each document below goes deeper on one subject
 | [docs/testing.md](docs/testing.md) | Every automated check, how to run it, the opt-in live tests, and the [evidence for each capability](docs/testing.md#evidence-by-capability). |
 | [sensor/README.md](sensor/README.md) and [infra/README.md](infra/README.md) | Notes on the planned separate network sensor and Azure set-up. |
 
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
 ## Map data
 
 The world map on the Overview screen is drawn from [Natural Earth](https://www.naturalearthdata.com/)
@@ -1146,6 +1386,10 @@ data (public domain, release v5.1.2): a grid of 2-degree squares marked land or 
 files are saved in the project (`frontend/src/features/overview/worldMask.ts` and
 `countryCentroids.ts`), so building the app and loading the page never need the internet. To make them
 again, run `node scripts/build-world-data.mjs` from the `frontend` folder.
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Credits
 
@@ -1165,6 +1409,10 @@ again, run `node scripts/build-world-data.mjs` from the `frontend` folder.
 - **Fonts** (Oxanium and JetBrains Mono, SIL Open Font License) come from the `@fontsource` packages
   and are bundled, never fetched from a font host.
 - **Map data:** [Natural Earth](https://www.naturalearthdata.com/). See [Map data](#map-data).
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
 
 ## Licence
 
