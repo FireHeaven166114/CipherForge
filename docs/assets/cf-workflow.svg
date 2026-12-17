@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-labelledby="cfw-title cfw-desc" font-family="Segoe UI, Inter, Arial, sans-serif">
+<title id="cfw-title">CipherForge workflow</title>
+<desc id="cfw-desc">Gatekeeper → Input checks → Intel engine → Scoring → Database. Saved answers are reused while fresh: the Database feeds back into the Intel engine.</desc>
+<defs>
+<pattern id="cfw-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#1E293B"/></pattern>
+<radialGradient id="cfw-ga" cx="30%" cy="60%" r="55%"><stop offset="0" stop-color="#22D3EE" stop-opacity="0.11"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+<radialGradient id="cfw-gb" cx="75%" cy="30%" r="50%"><stop offset="0" stop-color="#8B5CF6" stop-opacity="0.10"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></radialGradient>
+<filter id="cfw-blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
+<marker id="cfw-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 5 L0 10 Z" fill="#A78BFA"/></marker>
+<path id="cfw-arc" d="M1080 104 C1080 44 600 44 600 104" fill="none"/>
+</defs>
+<style>.cfw-flow{stroke-dasharray:6 6;animation:cfw-flow 1.2s linear infinite}.cfw-arc{stroke-dasharray:7 7;animation:cfw-flow-arc 1.6s linear infinite}.cfw-ring{animation:cfw-pulse 2.4s ease-in-out infinite}.cfw-halo{animation:cfw-halo 2.4s ease-in-out infinite}.cfw-d0{animation-delay:0s}.cfw-d1{animation-delay:.4s}.cfw-d2{animation-delay:.8s}.cfw-d3{animation-delay:1.2s}.cfw-d4{animation-delay:1.6s}@keyframes cfw-flow{to{stroke-dashoffset:-12}}@keyframes cfw-flow-arc{to{stroke-dashoffset:-14}}@keyframes cfw-pulse{0%,100%{stroke-opacity:.35}25%{stroke-opacity:1}}@keyframes cfw-halo{0%,100%{opacity:.10}25%{opacity:.45}}@media (prefers-reduced-motion:reduce){.cfw-flow,.cfw-arc,.cfw-ring,.cfw-halo{animation:none}.cfw-ring{stroke-opacity:.35}.cfw-halo{opacity:.10}.cfw-dot{display:none}}</style>
+<rect width="1200" height="260" rx="16" fill="#0D1117"/>
+<rect width="1200" height="260" rx="16" fill="url(#cfw-dots)"/>
+<rect width="1200" height="260" rx="16" fill="url(#cfw-ga)"/>
+<rect width="1200" height="260" rx="16" fill="url(#cfw-gb)"/>
+<rect x="0.5" y="0.5" width="1199" height="259" rx="16" fill="none" stroke="#1E293B"/>
+<text x="840" y="30" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="4" fill="#A78BFA">SAVED ANSWERS ARE REUSED WHILE FRESH</text>
+<path class="cfw-arc" d="M1080 104 C1080 44 600 44 600 104" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" marker-end="url(#cfw-arrow)"/>
+<g class="cfw-dot"><circle r="9" fill="#22D3EE" opacity=".35" filter="url(#cfw-blur)"/><circle r="4" fill="#FFFFFF"/><animateMotion dur="6s" repeatCount="indefinite" path="M1080 104 C1080 44 600 44 600 104"/></g>
+<line class="cfw-flow" x1="172" y1="152" x2="300" y2="152" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-opacity=".85"/>
+<path d="M302 145 L310 152 L302 159" fill="none" stroke="#F43F5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line class="cfw-flow" x1="412" y1="152" x2="540" y2="152" stroke="#F43F5E" stroke-width="2" stroke-linecap="round" stroke-opacity=".85"/>
+<path d="M542 145 L550 152 L542 159" fill="none" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line class="cfw-flow" x1="652" y1="152" x2="780" y2="152" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" stroke-opacity=".85"/>
+<path d="M782 145 L790 152 L782 159" fill="none" stroke="#10B981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line class="cfw-flow" x1="892" y1="152" x2="1020" y2="152" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-opacity=".85"/>
+<path d="M1022 145 L1030 152 L1022 159" fill="none" stroke="#8B5CF6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<g>
+<circle class="cfw-halo cfw-d0" cx="120" cy="152" r="40" fill="#22D3EE" opacity=".10" filter="url(#cfw-blur)"/>
+<circle class="cfw-ring cfw-d0" cx="120" cy="152" r="40" fill="none" stroke="#22D3EE" stroke-width="2" stroke-opacity=".35"/>
+<circle cx="120" cy="152" r="29" fill="#22D3EE" fill-opacity="0.16" stroke="#22D3EE" stroke-width="1.5"/>
+<g transform="translate(120 152)" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -12 L10 -8 V0 C10 7 5 11 0 13 C-5 11 -10 7 -10 0 V-8 Z"/><path d="M-4 0 L-1 3.5 L5 -3.5"/></g>
+<text x="120" y="226" text-anchor="middle" font-size="16"><tspan font-weight="700" fill="#FFFFFF">Gatekeeper</tspan><tspan fill="#94A3B8"> · checks</tspan></text>
+</g>
+<g>
+<circle class="cfw-halo cfw-d1" cx="360" cy="152" r="40" fill="#F43F5E" opacity=".10" filter="url(#cfw-blur)"/>
+<circle class="cfw-ring cfw-d1" cx="360" cy="152" r="40" fill="none" stroke="#F43F5E" stroke-width="2" stroke-opacity=".35"/>
+<circle cx="360" cy="152" r="29" fill="#F43F5E" fill-opacity="0.16" stroke="#F43F5E" stroke-width="1.5"/>
+<g transform="translate(360 152)" fill="none" stroke="#F43F5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="-2" cy="-2" r="8"/><path d="M4 4 L11 11"/></g>
+<text x="360" y="226" text-anchor="middle" font-size="16"><tspan font-weight="700" fill="#FFFFFF">Input checks</tspan><tspan fill="#94A3B8"> · cleans</tspan></text>
+</g>
+<g>
+<circle class="cfw-halo cfw-d2" cx="600" cy="152" r="40" fill="#2DD4BF" opacity=".10" filter="url(#cfw-blur)"/>
+<circle class="cfw-ring cfw-d2" cx="600" cy="152" r="40" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-opacity=".35"/>
+<circle cx="600" cy="152" r="29" fill="#2DD4BF" fill-opacity="0.16" stroke="#2DD4BF" stroke-width="1.5"/>
+<g transform="translate(600 152)" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="11"/><circle cx="0" cy="0" r="5.5"/><path d="M0 0 L8 -8"/></g>
+<text x="600" y="226" text-anchor="middle" font-size="16"><tspan font-weight="700" fill="#FFFFFF">Intel engine</tspan><tspan fill="#94A3B8"> · asks</tspan></text>
+</g>
+<g>
+<circle class="cfw-halo cfw-d3" cx="840" cy="152" r="40" fill="#10B981" opacity=".10" filter="url(#cfw-blur)"/>
+<circle class="cfw-ring cfw-d3" cx="840" cy="152" r="40" fill="none" stroke="#10B981" stroke-width="2" stroke-opacity=".35"/>
+<circle cx="840" cy="152" r="29" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-width="1.5"/>
+<g transform="translate(840 152)" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 11 H10"/><path d="M-6 8 V1 M0 8 V-5 M6 8 V-10"/></g>
+<text x="840" y="226" text-anchor="middle" font-size="16"><tspan font-weight="700" fill="#FFFFFF">Scoring</tspan><tspan fill="#94A3B8"> · rates</tspan></text>
+</g>
+<g>
+<circle class="cfw-halo cfw-d4" cx="1080" cy="152" r="40" fill="#8B5CF6" opacity=".10" filter="url(#cfw-blur)"/>
+<circle class="cfw-ring cfw-d4" cx="1080" cy="152" r="40" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-opacity=".35"/>
+<circle cx="1080" cy="152" r="29" fill="#8B5CF6" fill-opacity="0.16" stroke="#8B5CF6" stroke-width="1.5"/>
+<g transform="translate(1080 152)" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="-8" rx="10" ry="4"/><path d="M-10 -8 V8 C-10 12 10 12 10 8 V-8"/><path d="M-10 0 C-10 4 10 4 10 0"/></g>
+<text x="1080" y="226" text-anchor="middle" font-size="16"><tspan font-weight="700" fill="#FFFFFF">Database</tspan><tspan fill="#94A3B8"> · saves</tspan></text>
+</g>
+</svg>

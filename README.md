@@ -6,6 +6,11 @@
 
 **Intelligence. Detection. Encryption.**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/cf-workflow.svg">
+  <img src="docs/assets/cf-workflow-light.svg" alt="CipherForge workflow: Gatekeeper → Input checks → Intel engine → Scoring → Database, with a feedback loop from the Database back to the Intel engine because saved answers are reused while fresh" width="100%">
+</picture>
+
 <p>
   <img src="https://img.shields.io/badge/React-0c1022?style=for-the-badge&amp;logo=react&amp;logoColor=38e8ff" alt="React">
   <img src="https://img.shields.io/badge/TypeScript-0c1022?style=for-the-badge&amp;logo=typescript&amp;logoColor=38e8ff" alt="TypeScript">
@@ -16,6 +21,7 @@
 </p>
 
 <p>
+  <a href="#how-cipherforge-works">How CipherForge works</a>&nbsp;&middot;&nbsp;
   <a href="#what-is-cipherforge">What is CipherForge?</a>&nbsp;&middot;&nbsp;
   <a href="#how-it-works">How it works</a>&nbsp;&middot;&nbsp;
   <a href="#get-it-running">Get it running</a>&nbsp;&middot;&nbsp;
@@ -122,6 +128,48 @@ installation with no keys), and every time in them is in IST.*
 Full setup instructions, environment variables and troubleshooting live in
 **[docs/setup.md](docs/setup.md)**; the full dashboard walkthrough lives in
 **[docs/user-guide.md](docs/user-guide.md)**.
+
+<p align="center">
+  <img src="docs/assets/divider.svg" alt="" width="1120">
+</p>
+
+## How CipherForge Works
+
+The animated strip at the top of this page follows one investigation from the first check to the saved
+result. Every stage is explained in more detail in
+[What happens when you investigate something](#what-happens-when-you-investigate-something).
+
+```mermaid
+%%{init: {'theme':'dark', 'themeVariables': {'lineColor':'#8B5CF6','edgeLabelBackground':'#0c1022'}}}%%
+flowchart LR
+    gatekeeper["Gatekeeper<br/>checks"] --> input["Input checks<br/>cleans"]
+    input --> intel["Intel engine<br/>asks"]
+    intel --> scoring["Scoring<br/>rates"]
+    scoring --> database[("Database<br/>saves")]
+    database -.->|"SAVED ANSWERS ARE REUSED WHILE FRESH"| intel
+    classDef s1 fill:#0c1022,stroke:#22D3EE,color:#f3f7ff,stroke-width:2px
+    classDef s2 fill:#0c1022,stroke:#F43F5E,color:#f3f7ff,stroke-width:2px
+    classDef s3 fill:#0c1022,stroke:#2DD4BF,color:#f3f7ff,stroke-width:2px
+    classDef s4 fill:#0c1022,stroke:#10B981,color:#f3f7ff,stroke-width:2px
+    classDef s5 fill:#0c1022,stroke:#8B5CF6,color:#f3f7ff,stroke-width:2px
+    class gatekeeper s1
+    class input s2
+    class intel s3
+    class scoring s4
+    class database s5
+```
+
+| Stage | What it does | Where in code |
+| --- | --- | --- |
+| **1. Gatekeeper** (checks) | Checks who you are (a sign-in token and a role) and applies limits per user, for example at most 30 investigations a minute. | [`backend/app/security/`](backend/app/security/) |
+| **2. Input checks** (cleans) | Cleans up what you typed, works out what kind of indicator it is, and refuses private or internal addresses before anything leaves your computer. | [`backend/app/services/normalization.py`](backend/app/services/normalization.py) |
+| **3. Intel engine** (asks) | Reuses saved answers that are still fresh and asks the providers for the rest. | [`backend/app/services/intel_service.py`](backend/app/services/intel_service.py), [`backend/app/collectors/`](backend/app/collectors/) |
+| **4. Scoring** (rates) | Scores the evidence into a number from 0 to 100. | [`backend/app/correlation/scoring.py`](backend/app/correlation/scoring.py) |
+| **5. Database** (saves) | Saves the new answers, the score and the audit record. | [`backend/app/models/`](backend/app/models/), [`backend/app/services/audit.py`](backend/app/services/audit.py) |
+
+The dotted line in the diagram, and the loop in the strip, is the saved answers coming back to the
+intel engine: an answer that is still fresh is reused instead of asked for again. The network monitor
+and the encrypted-file vault are shown in [the big picture](#the-big-picture).
 
 <p align="center">
   <img src="docs/assets/divider.svg" alt="" width="1120">
