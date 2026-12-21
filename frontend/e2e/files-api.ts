@@ -390,7 +390,7 @@ export async function openVisitor(browser: Browser, origin: string): Promise<Vis
 
 const SHARE_API = /^\/api\/v1\/shares\/[A-Za-z0-9_-]+(?:\/download)?$/;
 const SHARE_PAGE = /^\/share\/[A-Za-z0-9_-]+$/;
-const STATIC_FILE = /^\/(?:assets\/[\w.-]+|favicon\.svg)$/;
+const STATIC_FILE = /^\/(?:assets|branding)\/[\w.-]+$/;
 
 /**
  * Passes when everything the visitor's browser asked for is this site's share API, the share page

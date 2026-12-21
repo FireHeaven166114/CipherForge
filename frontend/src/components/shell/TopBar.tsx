@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import { useEffects } from "../../effects/useEffects";
-import CipherWheel from "../hud/CipherWheel";
+import BrandMark from "../hud/BrandMark";
 import { SearchIcon, SparkleIcon } from "../hud/Icons";
 import Kbd from "../hud/Kbd";
 import ApiBeacon from "./ApiBeacon";
@@ -35,7 +35,7 @@ export default function TopBar({ onOpenPalette }: { onOpenPalette: () => void })
       <div className="flex h-14 items-center gap-2 px-3 @3xl:gap-3 @3xl:px-5">
         {/* No aria-label: the link is named by the words it shows, so the two can never disagree. */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <CipherWheel className="size-9" spinning={enabled} />
+          <BrandMark className="size-9" />
           <span className="sr-only flex flex-col leading-none @lg:not-sr-only">
             <span className="text-gradient animate-aurora whitespace-nowrap text-lg font-bold tracking-[0.22em]">
               CIPHERFORGE

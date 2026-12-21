@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>CipherForge</title>
+  <!--
+    One emblem, cut for three sizes. A browser draws an SVG icon at the size it is shown, so the
+    media queries select the cut that is sharpest there: the full emblem above 40px, a simplified
+    one up to 40px, and a pixel-aligned one up to 24px. Where CSS is not applied only the full
+    emblem is drawn. The README banner carries a copy of the full emblem.
+  -->
+  <style>
+    @media (max-width:40px){#cf-512{display:none}#cf-32{display:inline}}
+    @media (max-width:24px){#cf-32{display:none}#cf-16{display:inline}}
+  </style>
+  <g id="cf-512">
+    <path id="shield" d="M256 37L456 137L456 297L256 473L56 297L56 137Z" fill="#0a1528" stroke="#38e8ff" stroke-width="20" stroke-linejoin="miter"/>
+    <path id="scan" d="M179.63 162.63A108 108 0 0 1 332.37 162.63M360.32 211.05A108 108 0 0 1 283.95 343.32M228.05 343.32A108 108 0 0 1 151.68 211.05" fill="none" stroke="#38e8ff" stroke-opacity=".6" stroke-width="11" stroke-linecap="round"/>
+    <path id="links" d="M179.79 195L143.42 174M332.21 195L368.58 174M256 327L256 369" fill="none" stroke="#a58bff" stroke-width="9" stroke-linecap="round"/>
+    <circle id="alert" cx="385.9" cy="164" r="31" fill="none" stroke="#4ae8b0" stroke-width="5.5"/>
+    <g id="nodes" fill="#a58bff"><circle cx="126.1" cy="164" r="20"/><circle cx="385.9" cy="164" r="20"/><circle cx="256" cy="389" r="20"/></g>
+    <g id="core" stroke="#0a1528" stroke-width="10" stroke-linejoin="round"><path d="M256 151L332.21 195L256 239L179.79 195Z" fill="#4ae8b0"/><path d="M179.79 195L256 239L256 327L179.79 283Z" fill="#38e8ff"/><path d="M332.21 195L332.21 283L256 327L256 239Z" fill="#0e9db8"/></g>
+  </g>
+  <g id="cf-32" display="none">
+    <path d="M256 24L464 136L464 296L256 488L48 296L48 136Z" fill="#38e8ff"/>
+    <path d="M256 60.34L432 155.11L432 281.99L256 444.45L80 281.99L80 155.11Z" fill="#0a1528"/>
+    <g fill="#a58bff"><circle cx="136" cy="168" r="24"/><circle cx="376" cy="168" r="24"/><circle cx="256" cy="392" r="24"/></g>
+    <path d="M256 136L336 176L256 232L176 176Z" fill="#4ae8b0"/><path d="M176 176L256 232L256 328L176 288Z" fill="#38e8ff"/><path d="M336 176L336 288L256 328L256 232Z" fill="#0e9db8"/>
+  </g>
+  <g id="cf-16" display="none">
+    <path d="M256 16L480 128L480 288L256 496L32 288L32 128Z" fill="#38e8ff"/>
+    <path d="M256 51.78L448 147.78L448 274.05L256 452.33L64 274.05L64 147.78Z" fill="#0a1528"/>
+    <g fill="#a58bff"><circle cx="115.2" cy="160" r="25.6"/><circle cx="396.8" cy="160" r="25.6"/><circle cx="256" cy="396.8" r="25.6"/></g>
+    <path d="M256 128L352 176L256 224L160 176Z" fill="#4ae8b0"/><path d="M160 176L256 224L256 320L160 272Z" fill="#38e8ff"/><path d="M352 176L352 272L256 320L256 224Z" fill="#0e9db8"/>
+  </g>
+</svg>

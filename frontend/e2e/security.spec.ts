@@ -797,7 +797,11 @@ test.describe("the build output", () => {
 
   test("holds only the files a browser needs", () => {
     const allowed = new Set([".html", ".svg", ".js", ".css", ".woff2"]);
-    const unexpected = files.map((file) => relative(DIST_DIR, file)).filter((file) => !allowed.has(extname(file)));
+    // The icon sizes in public/branding are the one place raster images belong.
+    const brandingIcon = /^branding[\\/][\w.-]+\.(?:png|ico)$/;
+    const unexpected = files
+      .map((file) => relative(DIST_DIR, file))
+      .filter((file) => !allowed.has(extname(file)) && !brandingIcon.test(file));
     expect(unexpected, "files that should not be served").toEqual([]);
     expect(code.length).toBeGreaterThan(1);
   });

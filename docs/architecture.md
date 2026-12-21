@@ -649,7 +649,7 @@ The layout of `frontend/src/`:
 pages/               route-level screens (Overview, Investigate, Indicators, IndicatorDetail, Network, Files, Share, Status, NotFound)
 components/          shared presentational pieces (Card, Pagination, ErrorNotice, DateTime, ...) and Layout
 components/shell/    top bar (with the IST clock), navigation rail (with the lamp), command palette, shortcuts, API beacon, atmosphere, motion director, banner
-components/hud/      the visual language: Panel, PageHeader, StatusLed, AnimatedNumber, DecodeText, CipherWheel, Overlay
+components/hud/      the visual language: Panel, PageHeader, StatusLed, AnimatedNumber, DecodeText, BrandMark, Overlay
 components/charts/   hand-built SVG charts (area, ring, radar, dot map, heat grids, ranked bars, sparkline, gauge)
 components/overview/ the overview's tiles, drawer, lists and panels
 components/intel/    the investigation view: verdict, one card per provider, score, internal evidence; the indicator table and the delete dialog
@@ -734,13 +734,24 @@ How the screens keep the evidence honest:
 
 The look is a set of Tailwind design tokens in `src/index.css` (ink surfaces, cipher cyan, severity
 colours, two self-hosted fonts) and a small kit in `components/hud/`: a `Panel` with corner brackets
-and a short module code, status LEDs, numbers that count up, a cipher-wheel motif and an overlay for
+and a short module code, status LEDs, numbers that count up, the brand mark and an overlay for
 the palette and drawers. Colour is never the only carrier of meaning, and text is never dimmer than
 `ink-300` because anything dimmer fails WCAG AA contrast on a panel.
 
+The brand mark is one file, `public/branding/cipherforge-icon.svg`: a hexagonal shield around a
+faceted data cube and three linked nodes. It holds three levels of detail and shows the one that
+fits the size it is drawn at (the full emblem above 40 px, a simplified one up to 40 px and a
+pixel-aligned one up to 24 px), so the browser tab, the `BrandMark` in the top bar and on the share
+page, and the README banner (which carries a copy of the full emblem) are one design. `BrandMark`
+paints the file as the background of a decorative element rather than as an `<img>`: the console
+renders no images, and the end-to-end scan for active content (`activeContent` in `e2e/hostile.ts`)
+reports any `<img>` it finds. The PNG sizes and `cipherforge-favicon.ico` beside it are rendered
+from that file. `index.html` and `BrandMark` address it with a `?v=` number, which is raised in both
+places when the file changes, because browsers keep tab icons for a long time.
+
 Effects are the animated background (aurora orbs, a grid floor, drifting particles, a light that
 follows the pointer), the glass that catches that light, the navigation lamp, staggered entrances,
-counting numbers, charts that draw themselves, decoded headings and the spinning wheel. One switch
+counting numbers, charts that draw themselves, decoded headings and the reactor's rings. One switch
 (`effects/EffectsProvider`) turns them all off: it writes `data-effects="on|off"` on `<html>`, the
 stylesheet stills every CSS animation from that one place, and `motion/useMotion` stops the code
 that animates. The operating system's reduced-motion setting always wins: the switch is then

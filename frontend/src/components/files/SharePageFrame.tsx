@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import CipherWheel from "../hud/CipherWheel";
+import BrandMark from "../hud/BrandMark";
 
 /**
  * The page a recipient sees: a small centred card with the product's name and nothing else. It is
@@ -19,7 +19,7 @@ export default function SharePageFrame({ children }: { children: ReactNode }) {
 
       <main className="relative z-10 w-full max-w-lg">
         <p className="mb-5 flex items-center justify-center gap-3 font-mono text-sm tracking-[0.3em] text-ink-100">
-          <CipherWheel className="size-9" />
+          <BrandMark className="size-9" />
           CIPHERFORGE
         </p>
         <div className="hud-panel rounded-ui p-6 text-sm text-ink-200 sm:p-8">{children}</div>
