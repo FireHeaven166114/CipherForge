@@ -1,10 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import App from "../App";
 import { EFFECTS_STORAGE_KEY, EffectsProvider } from "../effects/EffectsProvider";
+import { useEffects } from "../effects/useEffects";
 import { makeProviders, makeStats } from "../test/fixtures";
 import { serveEverything } from "../test/serveApp";
 
@@ -237,5 +239,28 @@ describe("Visual effects switch", () => {
 
     expect(screen.getByRole("button", { name: "Effects" })).toHaveAttribute("aria-pressed", "false");
     expect(document.documentElement.dataset.effects).toBe("off");
+  });
+
+  it("has switched the page over before any motion starts", async () => {
+    // Motion measures the page in layout effects, and index.css hides layers while effects are off.
+    const seen: Array<string | undefined> = [];
+    function Probe() {
+      const { enabled, toggle } = useEffects();
+      useLayoutEffect(() => {
+        seen.push(document.documentElement.dataset.effects);
+      }, [enabled]);
+      return <button onClick={toggle}>Switch</button>;
+    }
+    const user = userEvent.setup();
+    render(
+      <EffectsProvider>
+        <Probe />
+      </EffectsProvider>,
+    );
+
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button"));
+
+    expect(seen).toEqual(["on", "off", "on"]);
   });
 });

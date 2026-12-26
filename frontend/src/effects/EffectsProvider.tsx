@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useInsertionEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { EffectsContext, type EffectsState } from "./useEffects";
 
@@ -42,7 +42,10 @@ export function EffectsProvider({ children }: { children: ReactNode }) {
   const forcedOff = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => false);
   const enabled = preference && !forcedOff;
 
-  useEffect(() => {
+  // Must land before any layout effect: motion measures the page there, and the stylesheet hides
+  // the particle canvas while this still says "off". A layout effect here would run too late,
+  // because children's layout effects run before their parent's.
+  useInsertionEffect(() => {
     document.documentElement.dataset.effects = enabled ? "on" : "off";
   }, [enabled]);
 
